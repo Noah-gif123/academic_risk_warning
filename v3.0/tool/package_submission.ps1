@@ -40,6 +40,7 @@ if (Test-Path $pkg) {
     Remove-Item $pkg -Recurse -Force
 }
 New-Item -ItemType Directory -Force -Path $pkg | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $pkg 'docs\experiments') | Out-Null
 
 Write-Host '== 复制后端源码'
 Copy-Tree (Join-Path $root 'v2.0\backend') (Join-Path $pkg 'backend') `
