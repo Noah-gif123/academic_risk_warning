@@ -3,7 +3,7 @@
     <div class="flex items-center justify-between">
       <div>
         <h1>RAG 检索评测</h1>
-        <p class="text-xs text-slate-400 mt-1">全文 / 向量 / 混合三组对比；指标来自检索评测，不消耗生成 token。</p>
+        <p class="text-xs text-slate-400 mt-1">全文 / 本地余弦 / 向量 / 混合 / 离线融合对比；指标来自检索评测，不消耗生成 token。</p>
       </div>
       <select v-model="scope" class="input text-xs mr-2" @change="run"><option value="">训练集 44</option><option value="HOLDOUT">留出集 20</option><option value="INDEPENDENT_V2">独立集 20</option></select><button class="btn-primary text-sm" :disabled="loading" @click="run">
         {{ loading ? '评测中…' : '一键重跑' }}
@@ -16,7 +16,7 @@
       <div v-for="m in modes" :key="m.key" class="card p-4">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-medium text-slate-700">{{ m.label }}</h2>
-          <span class="tag" :class="m.key === 'HYBRID' ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-500'">
+          <span class="tag" :class="(m.key === 'HYBRID' || m.key === 'LOCAL_HYBRID') ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-500'">
             {{ m.key }}
           </span>
         </div>
@@ -64,12 +64,15 @@
     <div class="card p-4">
       <h2 class="text-sm font-medium text-slate-700 mb-2">评测说明</h2>
       <p class="text-xs text-slate-500 leading-6">
-        对比全文、向量、混合三种检索；样本数、可答/不可答数量随结果返回。
-        “误拒”越低越好；若 VECTOR 行出现降级提示，说明向量通道不可用，该行不代表向量能力。
+        对比全文、本地余弦、Dify 向量、混合与离线融合；样本数、可答/不可答数量随结果返回。
+        “误拒”越低越好；若 VECTOR 或 HYBRID 出现兜底提示，说明向量通道不可用；HYBRID 无 Key 时会切换到“本地融合（离线）”，不再只退回纯全文。
       </p>
       <div v-if="data.HYBRID" class="mt-2 text-[11px] text-slate-400">
-        HYBRID：cases={{ data.HYBRID.cases }}，answerable={{ data.HYBRID.answerable }}，unanswerable={{ data.HYBRID.unanswerable }}
+        HYBRID：cases={{ data.HYBRID.cases }}，effective={{ data.HYBRID.effective }}，answerable={{ data.HYBRID.answerable }}，unanswerable={{ data.HYBRID.unanswerable }}
         <span v-if="data.HYBRID.note" class="text-amber-600"> · {{ data.HYBRID.note }}</span>
+      </div>
+      <div v-if="data.LOCAL_HYBRID" class="mt-1 text-[11px] text-slate-400">
+        本地融合：Recall@K={{ pct(data.LOCAL_HYBRID.recallAtK) }}，误拒={{ pct(data.LOCAL_HYBRID.falseRefuse) }}，correctRefuse={{ data.LOCAL_HYBRID.unanswerable === 0 ? '—' : pct(data.LOCAL_HYBRID.refuseAccuracy) }}
       </div>
     </div>
 
@@ -87,7 +90,8 @@ const modes = [
   { key: 'COSINE', label: '本地 TF-IDF 余弦' },
   { key: 'EMBED_COSINE', label: '本地 Embedding 余弦' },
   { key: 'VECTOR', label: 'Dify 向量' },
-  { key: 'HYBRID', label: '混合检索' }
+  { key: 'HYBRID', label: '混合检索' },
+  { key: 'LOCAL_HYBRID', label: '本地融合（离线）' }
 ]
 const data = ref({})
 const loading = ref(false)

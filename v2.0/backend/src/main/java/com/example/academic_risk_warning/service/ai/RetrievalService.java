@@ -12,6 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * 课程资料检索层（R2）：一次检索可以同时走两条路，再融合。
@@ -80,7 +81,7 @@ public class RetrievalService {
                 minLexSupport > 0 ? minLexSupport : this.minLexSupport, this.embedMinScore);
     }
 
-    public enum Mode { FULLTEXT, VECTOR, HYBRID, COSINE, EMBED_COSINE }
+    public enum Mode { FULLTEXT, VECTOR, HYBRID, COSINE, EMBED_COSINE, LOCAL_HYBRID }
 
     /** 一条候选；两条路的原始名次都留着，方便做消融对比 */
     public record Hit(Long chunkId, String docName, Integer sectionNo, String sourceType, String content,
@@ -107,7 +108,7 @@ public class RetrievalService {
     public Outcome retrieve(Long courseId, String query, int topK, Mode want) {
         long t0 = System.currentTimeMillis();
         int k = Math.max(1, Math.min(topK, 10));
-        String q = normalize(query);
+        String q = normalize(rewriteQuery(query));
         if (q.isBlank()) {
             return new Outcome(want, want, List.of(), 0, 0, 0, 0, 0, "查询为空");
         }
@@ -116,6 +117,7 @@ public class RetrievalService {
                 ? List.of() : fulltext(courseId, q);
         List<Hit> vec = List.of();
         String degraded = null;
+        boolean localFallback = false;
         if (want == Mode.COSINE) {
             try {
                 vec = localCosine.search(courseId, q, k);
@@ -128,9 +130,31 @@ public class RetrievalService {
             } catch (Exception e) {
                 degraded = "本地 embedding 失败：" + e.getMessage();
             }
+        } else if (want == Mode.LOCAL_HYBRID) {
+            try {
+                vec = localCosine.search(courseId, q, k);
+                localFallback = !vec.isEmpty();
+                if (!vec.isEmpty()) {
+                    degraded = "离线：全文 + 本地余弦融合（未调用向量服务）";
+                }
+            } catch (Exception e) {
+                degraded = "本地余弦失败：" + e.getMessage();
+            }
         } else if (want != Mode.FULLTEXT) {
             if (!vectorClient.configured()) {
-                degraded = vectorClient.notConfiguredReason();
+                if (want == Mode.HYBRID) {
+                    try {
+                        vec = localCosine.search(courseId, q, k);
+                        localFallback = !vec.isEmpty();
+                        if (!vec.isEmpty()) {
+                            degraded = "离线：向量通道未配置，使用全文 + 本地余弦融合";
+                        }
+                    } catch (Exception e) {
+                        degraded = "向量未配置，本地余弦也失败：" + e.getMessage();
+                    }
+                } else {
+                    degraded = vectorClient.notConfiguredReason();
+                }
             } else {
                 try {
                     vec = vectorToHits(vectorClient.search(courseId, q));
@@ -141,8 +165,24 @@ public class RetrievalService {
             }
         }
 
+        // 向量通道失败/为空时，HYBRID 再用本地余弦补一条路，而不是直接退回纯全文。
+        if (want == Mode.HYBRID && vec.isEmpty() && !localFallback) {
+            try {
+                vec = localCosine.search(courseId, q, k);
+                localFallback = !vec.isEmpty();
+                if (!vec.isEmpty()) {
+                    degraded = "离线：向量通道不可用，使用全文 + 本地余弦融合";
+                }
+            } catch (Exception e) {
+                degraded = "向量通道不可用，本地余弦也失败：" + e.getMessage();
+            }
+        }
         Mode effective = want;
         if (want == Mode.HYBRID && vec.isEmpty()) {
+            effective = Mode.FULLTEXT;
+        } else if (want == Mode.HYBRID && !vec.isEmpty() && localFallback) {
+            effective = Mode.LOCAL_HYBRID;
+        } else if (want == Mode.LOCAL_HYBRID && vec.isEmpty()) {
             effective = Mode.FULLTEXT;
         } else if ((want == Mode.VECTOR || want == Mode.COSINE || want == Mode.EMBED_COSINE)
                 && vec.isEmpty()) {
@@ -151,7 +191,7 @@ public class RetrievalService {
         }
 
         List<Hit> result;
-        if (effective == Mode.HYBRID) {
+        if (effective == Mode.HYBRID || effective == Mode.LOCAL_HYBRID) {
             result = rrf(ft, vec, k);
         } else if (effective == Mode.VECTOR || effective == Mode.COSINE || effective == Mode.EMBED_COSINE) {
             result = topOf(vec, k);
@@ -435,8 +475,9 @@ public class RetrievalService {
         // （实例：问"总评成绩由哪几部分构成"，命中的是表 3 碎片，单看它只有 0.176，
         //  但同一批命中里导学那段覆盖了全部关键词，按 top-1 判会把这个核心问题误拒）
         double lex = 0d;
+        String queryForLex = isCourseInfoQuestion(question) ? rewriteQuery(question) : question;
         for (Hit h : o.hits()) {
-            lex = Math.max(lex, lexicalSupport(question, h.content()));
+            lex = Math.max(lex, lexicalSupport(queryForLex, h.content()));
         }
         double topScore = top.ftScore() != null ? top.ftScore()
                 : (top.vecScore() == null ? 0d : top.vecScore());
@@ -444,8 +485,19 @@ public class RetrievalService {
             if (topScore < MIN_SCORE) {
                 return new Guard(true, "全文相关度低于阈值 " + MIN_SCORE, topScore, lex);
             }
-            if (lex < minLexSupport) {
-                return new Guard(true, "词面支撑度低于阈值 " + minLexSupport, topScore, lex);
+            double lexThreshold = isCourseInfoQuestion(question) ? 0.10 : minLexSupport;
+            if (lex < lexThreshold) {
+                return new Guard(true, "词面支撑度低于阈值 " + lexThreshold, topScore, lex);
+            }
+            return new Guard(false, null, topScore, lex);
+        }
+        // 离线本地融合：全文与本地余弦 RRF 后，最高命中可能只有向量侧；单独用本地阈值。
+        if (o.effective() == Mode.LOCAL_HYBRID) {
+            if (lex < 0.05) {
+                return new Guard(true, "本地融合词面支撑不足", topScore, lex);
+            }
+            if (topScore < MIN_COSINE_SCORE) {
+                return new Guard(true, "本地融合余弦相似度低于阈值 " + MIN_COSINE_SCORE, topScore, lex);
             }
             return new Guard(false, null, topScore, lex);
         }
@@ -478,6 +530,34 @@ public class RetrievalService {
             return new Guard(true, "向量相似度低于阈值 " + MIN_VECTOR_SCORE, topScore, lex);
         }
         return new Guard(false, null, topScore, lex);
+    }
+
+    private static final Pattern COURSE_INFO = Pattern.compile(
+            "几周|多少周|教学周|周次|课时|学分|学时|题型|比例|占比|考核方式|总评|成绩构成|平时成绩|期末成绩|复习范围|第几讲|第\\s*\\d+\\s*讲|大纲|第\\s*\\d+\\s*章|作业要求|实验要求|教材|参考书");
+
+    /** 课程教务类问题：补同义词，降低“问法口语、正文书面”造成的误拒。 */
+    public static String rewriteQuery(String q) {
+        if (q == null) {
+            return "";
+        }
+        StringBuilder extra = new StringBuilder();
+        if (q.matches(".*(几周|多少周|教学周|周次|课时|学分|学时).*")) {
+            extra.append(" 教学周 周次 学分 学时 课时");
+        }
+        if (q.matches(".*(题型|比例|占比|考核方式|总评|成绩构成|平时成绩|期末成绩).*")) {
+            extra.append(" 题型 比例 占比 考核 总评 平时成绩 期末成绩 成绩构成");
+        }
+        if (q.matches(".*(复习范围|第几讲|大纲|第\\s*\\d+\\s*章|教材|参考书).*")) {
+            extra.append(" 复习 范围 大纲 章节 教材");
+        }
+        if (q.matches(".*(作业要求|实验要求).*")) {
+            extra.append(" 作业 实验 报告 提交");
+        }
+        return (q + extra).trim();
+    }
+
+    private static boolean isCourseInfoQuestion(String q) {
+        return q != null && COURSE_INFO.matcher(q).find();
     }
 
     /** 词面支撑度：问题切成 2 字片段，统计有多少比例出现在片段正文里（与语料规模无关） */

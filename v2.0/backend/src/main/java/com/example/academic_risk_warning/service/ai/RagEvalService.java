@@ -73,11 +73,18 @@ public class RagEvalService {
         int answerable = 0, unanswerable = 0, refuseRight = 0, refuseWrong = 0, hitRight = 0;
         int fallbacks = 0;
         long totalMs = 0;
+        String firstEffective = null;
+        boolean mixedEffective = false;
         List<Map<String, Object>> detail = new ArrayList<>();
 
         for (Case c : cases) {
             long t0 = System.currentTimeMillis();
             RetrievalService.Outcome o = retriever.retrieve(c.courseId(), c.question(), topK, mode);
+            if (firstEffective == null) {
+                firstEffective = o.effective().name();
+            } else if (!firstEffective.equals(o.effective().name())) {
+                mixedEffective = true;
+            }
             RetrievalService.Guard g = retriever.guard(o, c.question());
             long ms = System.currentTimeMillis() - t0;
             totalMs += ms;
@@ -120,7 +127,7 @@ public class RagEvalService {
             }
         }
 
-        String effective = mode.name();
+        String effective = mixedEffective ? "MIXED" : (firstEffective == null ? mode.name() : firstEffective);
         double recall = answerable == 0 ? 0 : (double) hitRight / answerable;
         double mrr = answerable == 0 ? 0 : mrrSum / answerable;
         double ndcg = answerable == 0 ? 0 : ndcgSum / answerable;
@@ -151,7 +158,7 @@ public class RagEvalService {
         if (fallbacks > 0) {
             // 三行对比表里必须写明这一行其实是什么路跑出来的，不能拿"配置未生效"的数字当结论
             out.put("note", fallbacks + "/" + cases.size()
-                    + " 条用例并未真正走 " + mode.name() + "（向量通道未配置或失败，已降级），该行指标不代表该模式");
+                    + " 条用例并未真正走 " + mode.name() + "（向量通道未配置或失败，已用本地/全文兜底），该行指标不代表该模式");
         }
 
         try {
