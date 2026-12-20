@@ -43,7 +43,7 @@ New-Item -ItemType Directory -Force -Path $pkg | Out-Null
 
 Write-Host '== 复制后端源码'
 Copy-Tree (Join-Path $root 'v2.0\backend') (Join-Path $pkg 'backend') `
-    @('build','build-verify','build-verify-lib','build-test','.gradle','.idea','out') `
+    @('build','build-review','build-verify','build-verify-lib','build-test','.gradle','.idea','out') `
     @('ai.env','*.log','hs_err_pid*','replay_pid*','javac*.args')
 
 Write-Host '== 复制前端源码'
