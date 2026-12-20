@@ -156,6 +156,7 @@ model / promptVersion / tokens 会写入报告
 | `docs/security-audit-2026-12-20.md` | 安全审计与加固记录（令牌哈希/单点登录、角色隔离、文件授权、CORS） |
 | `docs/judge-brief-2026-12-20.pdf` | 国赛评委一页速览 |
 | `docs/intervention-effectiveness-2026-12-20.md` | 干预有效性观察性证据与边界 |
+| `docs/experiments/ai-credibility-eval-2026-12-20.md` | 30 班三臂 AI 可信度实验与边界 |
 | `docs/prompt-history.md` | Prompt 版本与变更记录 |
 | `docs/ablation.md` | 因子消融与阈值敏感性表 |
 

@@ -1,0 +1,4 @@
+arm,reports,numberauditor_total,numberauditor_passed,numberauditor_pass_rate,reports_with_failed_checks,reports_with_zero_checks,raw_material_numbers,raw_unsupported,raw_unsupported_rate,raw_clean_reports
+A_无事实包,30,15,1,6.67,13,16,96,73,76.04,8
+B_有事实无对账,30,75,64,85.33,10,3,360,27,7.50,16
+C_本系统,30,180,180,100.00,0,0,204,0,0.00,30

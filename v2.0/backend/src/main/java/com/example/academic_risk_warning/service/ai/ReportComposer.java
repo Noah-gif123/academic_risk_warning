@@ -1,5 +1,8 @@
 package com.example.academic_risk_warning.service.ai;
 
+import com.example.academic_risk_warning.vo.ai.AdminClassFact;
+import com.example.academic_risk_warning.vo.ai.ClassFact;
+import com.example.academic_risk_warning.vo.ai.OfferingFact;
 import com.example.academic_risk_warning.vo.ai.ReportFact;
 import tools.jackson.databind.ObjectMapper;
 import lombok.Data;
@@ -412,8 +415,30 @@ public class ReportComposer {
                 // 忽略
             }
         }
+        // 允许常见的、由事实包数字直接推导的合计：红+黄、总人数-绿。
+        // NumberAuditor 也按这个口径检查“红黄灯合计”，不能在写作白名单阶段先误杀。
+        if (fact instanceof ClassFact cf) {
+            addDerived(out, cf.getStudentCount(), cf.getRedCount(), cf.getYellowCount(), cf.getGreenCount());
+        } else if (fact instanceof AdminClassFact af) {
+            addDerived(out, af.getStudentCount(), af.getRedCount(), af.getYellowCount(), af.getGreenCount());
+        } else if (fact instanceof OfferingFact of) {
+            addDerived(out, of.getStudentCount(), of.getRedCount(), of.getYellowCount(), of.getGreenCount());
+        }
         return out;
     }
+
+    private void addDerived(List<BigDecimal> out, Integer total, Integer red, Integer yellow, Integer green) {
+        if (red != null && yellow != null) {
+            out.add(BigDecimal.valueOf((long) red + yellow));
+        }
+        if (total != null && green != null) {
+            out.add(BigDecimal.valueOf((long) total - green));
+        }
+        if (total != null && red != null && yellow != null) {
+            out.add(BigDecimal.valueOf((long) total - red - yellow));
+        }
+    }
+
     /** 把 Dify 返回的正文按段落切开（支持 【标题】 或 一、标题 或 ### 标题） */
     public Content composeByDify(ReportFact f, String rawText) {
         Content fallback = composeByTemplate(f);

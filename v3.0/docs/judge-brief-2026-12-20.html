@@ -57,7 +57,7 @@
     <tr>
       <td><span class="num">308</span> 学生<br>1,927 条选课<br>9 门课程 / 50 教学班</td>
       <td><span class="num">662</span> 条预警<br><span class="num">80.1%</span> 干预覆盖率<br><span class="num">42%</span> 回访有效率<br>平均响应 51.9h / 复发 0</td>
-      <td><span class="num">12/12</span> 学期报告数字对账<br>30 份报告抽检：268/270 项通过<br><span class="num">6/6</span> 教学班 / <span class="num">7/7</span> 行政班<br>报告带来源、Prompt 版本、对账明细</td>
+      <td><span class="num">12/12</span> 学期报告数字对账<br>30 份 LLM 报告 <span class="num">180/180</span> 通过<br><span class="num">6/6</span> 教学班 / <span class="num">7/7</span> 行政班<br>报告带来源、Prompt 版本、对账明细</td>
       <td><span class="num">18/18</span> P1 集成验收<br>RAG 独立集：Recall 1.00<br>正确拒答 0.90 / 误拒 0<br>300+ 条 Git 提交 / 3 组 AI 档案</td>
     </tr>
   </table>
@@ -78,6 +78,7 @@
   <h2 style="margin-top:3.5mm">过程与意图控制</h2>
   <ul>
     <li><b>先约束，再生成：</b>事实包先于 Prompt；数字必须命中事实包；RAG 引用必须带 chunkId；工具只读白名单。</li>
+    <li><b>30 班三臂对照：</b>无事实包 <b>76.0%</b> 数字不可追溯；有事实无对账 <b>7.5%</b>；本系统 <b>0%</b>，180/180 规则通过。</li>
     <li><b>三条防线：</b>规则模板 → LLM/直连 → 失败降级；报告数字对账失败会重写/降级，不让未核验数字进入结论。</li>
     <li><b>可复现证据：</b>Prompt 原文、AI 第一版、人工抓错、修复 commit、验证命令均在 <span class="muted">docs/ai-collaboration/</span>。</li>
   </ul>

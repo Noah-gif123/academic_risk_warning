@@ -66,6 +66,8 @@ Copy-One (Join-Path $root 'v3.0\docs\security-audit-2026-12-20.md') (Join-Path $
 Copy-One (Join-Path $root 'v3.0\docs\judge-brief-2026-12-20.html') (Join-Path $pkg 'docs\judge-brief-2026-12-20.html')
 Copy-One (Join-Path $root 'v3.0\docs\judge-brief-2026-12-20.pdf') (Join-Path $pkg 'docs\judge-brief-2026-12-20.pdf')
 Copy-One (Join-Path $root 'v3.0\docs\intervention-effectiveness-2026-12-20.md') (Join-Path $pkg 'docs\intervention-effectiveness-2026-12-20.md')
+Copy-One (Join-Path $root 'v3.0\docs\experiments\ai-credibility-eval-2026-12-20.md') (Join-Path $pkg 'docs\experiments\ai-credibility-eval-2026-12-20.md')
+Copy-One (Join-Path $root 'v3.0\docs\experiments\usability-feedback-form.md') (Join-Path $pkg 'docs\experiments\usability-feedback-form.md')
 Copy-Tree (Join-Path $root 'v3.0\docs\prompt-snapshots') (Join-Path $pkg 'docs\prompt-snapshots') @() @()
 Copy-Tree (Join-Path $root 'v3.0\docs\ai-collaboration') (Join-Path $pkg 'docs\ai-collaboration') @() @()
 Copy-One (Join-Path $root 'v3.0\SUBMISSION_README.md') (Join-Path $pkg 'docs\README.md')
