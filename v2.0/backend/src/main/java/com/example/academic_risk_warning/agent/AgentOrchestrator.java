@@ -212,19 +212,62 @@ public class AgentOrchestrator {
                 merged.putAll(s.evidence());
             }
         }
-        StringBuilder sb = new StringBuilder("根据工具证据：");
-        int n = 0;
-        for (Map.Entry<String, Object> e : merged.entrySet()) {
-            Object v = e.getValue();
-            if (v == null || v instanceof Map || v instanceof List) {
-                continue;
+        StringBuilder natural = new StringBuilder();
+        if (merged.containsKey("total")) {
+            natural.append("根据工具证据，共 ").append(fmt(merged.get("total"))).append(" 条记录");
+            appendCount(natural, merged, "red", "红灯", "人");
+            appendCount(natural, merged, "orange", "橙色", "人");
+            appendCount(natural, merged, "yellow", "黄色", "人");
+            appendCount(natural, merged, "green", "绿色", "人");
+            if (merged.containsKey("riskRatio")) {
+                natural.append("；风险率 ").append(fmt(merged.get("riskRatio"))).append("%");
             }
-            if (n++ > 0) {
-                sb.append("，");
+            natural.append("。");
+        } else if (merged.containsKey("avgScore") || merged.containsKey("minScore")) {
+            natural.append("根据工具证据，成绩情况为");
+            if (merged.containsKey("avgScore")) {
+                natural.append("平均分 ").append(fmt(merged.get("avgScore"))).append(" 分");
             }
-            sb.append(e.getKey()).append('=').append(v);
+            if (merged.containsKey("minScore")) {
+                natural.append("，最低分 ").append(fmt(merged.get("minScore"))).append(" 分");
+            }
+            if (merged.containsKey("maxScore")) {
+                natural.append("，最高分 ").append(fmt(merged.get("maxScore"))).append(" 分");
+            }
+            natural.append("。");
         }
-        return sb.toString();
+        if (natural.length() == 0) {
+            StringBuilder sb = new StringBuilder("根据工具证据：");
+            int n = 0;
+            for (Map.Entry<String, Object> e : merged.entrySet()) {
+                Object v = e.getValue();
+                if (v == null || v instanceof Map || v instanceof List) {
+                    continue;
+                }
+                if (n++ > 0) {
+                    sb.append("，");
+                }
+                sb.append(e.getKey()).append('=').append(v);
+            }
+            return sb.toString();
+        }
+        return natural.toString();
+    }
+
+    private void appendCount(StringBuilder sb, Map<String, Object> merged, String key, String label, String unit) {
+        if (merged.containsKey(key)) {
+            sb.append("；").append(label).append(" ").append(fmt(merged.get(key))).append(" ").append(unit);
+        }
+    }
+
+    private String fmt(Object v) {
+        if (v == null) {
+            return "";
+        }
+        if (v instanceof java.math.BigDecimal b) {
+            return b.stripTrailingZeros().toPlainString();
+        }
+        return String.valueOf(v);
     }
 
     private String blockedDraft(String reason, CriticRules.Result critic) {
