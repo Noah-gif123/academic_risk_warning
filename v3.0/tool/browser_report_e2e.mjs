@@ -41,7 +41,7 @@ try {
   await send(ws, 'Runtime.enable')
   const user = await login('20250001')
   await sleep(1500)
-  const inject = `(async()=>{localStorage.setItem('token',${JSON.stringify(user.token)});localStorage.setItem('role','STUDENT');localStorage.setItem('realName','狄珂');localStorage.setItem('refId',${JSON.stringify(String(user.refId))});location.hash='#/student/reports';return true})()`
+  const inject = `(async()=>{localStorage.setItem('token',${JSON.stringify(user.token)});localStorage.setItem('role','STUDENT');localStorage.setItem('realName','演示用户');localStorage.setItem('refId',${JSON.stringify(String(user.refId))});location.hash='#/student/reports';return true})()`
   await send(ws, 'Runtime.evaluate', { expression: inject, awaitPromise: true })
   await sleep(4000)
   const text = await send(ws, 'Runtime.evaluate', { expression: 'document.body.innerText', returnByValue: true })

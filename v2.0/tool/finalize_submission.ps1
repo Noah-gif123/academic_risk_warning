@@ -1,7 +1,7 @@
 ﻿# 收尾：把演示手册放进提交文件夹、更新 README 结构说明、把提交文件夹加入 .gitignore
 $ErrorActionPreference = 'Stop'
 $root = 'E:\JavaDEVIDEA\workspace\JavaProject\academic_risk_warning'
-$base = Join-Path $root '狄珂23001021010 基于RAG与多智能体的学情预警与个性化学习管理系统的设计与实现'
+$base = Join-Path $root '演示项目 基于RAG与多智能体的学情预警与个性化学习管理系统的设计与实现'
 $log = New-Object System.Collections.Generic.List[string]
 function L($s) { $log.Add([string]$s) }
 
@@ -22,7 +22,7 @@ if (Test-Path $readmePath) {
 ## 目录结构
 
 ```
-狄珂23001021010 基于RAG与多智能体的学情预警与个性化学习管理系统的设计与实现/
+演示项目 基于RAG与多智能体的学情预警与个性化学习管理系统的设计与实现/
   基于RAG与多智能体的学情预警与个性化学习管理系统的设计与实现_项目文档.docx   项目文档（10 章）
   基于RAG与多智能体的学情预警与个性化学习管理系统_答辩PPT.pptx                答辩 PPT（20 页）
   答辩演示讲解手册.docx                                                       演示怎么点、怎么讲（9 页）

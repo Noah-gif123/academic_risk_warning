@@ -184,7 +184,7 @@ bdr.append(bottom); pPr.append(bdr)
 p('', space_after=24)
 p('基于 RAG 与多智能体的学情预警与个性化学习管理系统的设计与实现', 12, True, INK, CJK_B)
 p('', space_after=18)
-p('答辩人：狄珂　　学号：23001021010　　专业：软件工程', 11, False, SUB)
+p('答辩人：演示用户　　学号：（匿名）　　专业：软件工程', 11, False, SUB)
 p('指导教师：（待填）　　2026 年 11 月', 11, False, SUB)
 p('', space_after=40)
 p('本手册用于答辩现场的系统演示：每一步都是「点什么 → 看到什么 → 怎么讲 → 出问题怎么办」，'

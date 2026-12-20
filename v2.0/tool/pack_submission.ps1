@@ -1,7 +1,7 @@
 ﻿# 整理提交文件夹：前后台源码 + sql 脚本 + README
 $ErrorActionPreference = 'Stop'
 $root = 'E:\JavaDEVIDEA\workspace\JavaProject\academic_risk_warning'
-$base = Join-Path $root '狄珂23001021010 基于RAG与多智能体的学情预警与个性化学习管理系统的设计与实现'
+$base = Join-Path $root '演示项目 基于RAG与多智能体的学情预警与个性化学习管理系统的设计与实现'
 $log = New-Object System.Collections.Generic.List[string]
 function L($s) { $log.Add([string]$s) }
 
@@ -43,7 +43,7 @@ L('  SQL 文件数: ' + $sqls.Count)
 
 # ---------- 目录说明 README ----------
 $readme = @'
-# 狄珂 23001021010 · 基于 RAG 与多智能体的学情预警与个性化学习管理系统的设计与实现
+# 演示用户 （匿名） · 基于 RAG 与多智能体的学情预警与个性化学习管理系统的设计与实现
 
 ## 目录结构
 

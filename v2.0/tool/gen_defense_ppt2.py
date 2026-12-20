@@ -254,8 +254,8 @@ para(tf, '学习管理系统的设计与实现', size=26, bold=True, color=BLUE,
 
 rect(s, 6.0, 4.72, 6.6, 0.012, fill=LINE)
 tf = tb(s, 6.0, 4.92, 6.9, 1.4)
-para(tf, '答辩人：狄珂', size=13, color=SUB, first=True, after=6)
-para(tf, '学　号：23001021010　　专业：软件工程', size=13, color=SUB, after=6)
+para(tf, '答辩人：演示用户', size=13, color=SUB, first=True, after=6)
+para(tf, '学　号：（匿名）　　专业：软件工程', size=13, color=SUB, after=6)
 para(tf, '指导教师：（待填）　　2026 年 11 月', size=13, color=SUB, after=0)
 tf = tb(s, 6.0, 6.62, 6.9, 0.35)
 para(tf, '汇报分五部分：背景 → 方案 → 关键技术 → 验证 → 评价', size=10.5, color=RGBColor(0x9A, 0xA8, 0xB6), first=True, after=0)
@@ -546,7 +546,7 @@ para(tf, '演示入口：教师端 → 全部课程 → 课程总报告；辅导
 note(s, '结束语控制在一分钟内，随时准备打开系统演示报告与对账。')
 
 prs.core_properties.title = '基于 RAG 与多智能体的学情预警与个性化学习管理系统的设计与实现 · 答辩 PPT'
-prs.core_properties.author = '狄珂'
+prs.core_properties.author = '演示用户'
 prs.save(OUT)
 print('WROTE ' + OUT)
 print('slides=' + str(len(prs.slides)))
