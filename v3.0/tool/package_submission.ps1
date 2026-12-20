@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   生成传智杯源码提交包（干净目录 + zip）。
 .DESCRIPTION
