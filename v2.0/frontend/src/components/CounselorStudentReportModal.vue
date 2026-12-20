@@ -29,6 +29,28 @@
         </div>
       </div>
 
+      <div v-if="serverReport?.checksTotal" class="rounded-xl border px-4 py-3"
+           :class="checksOk ? 'border-emerald-100 bg-emerald-50/60' : 'border-amber-200 bg-amber-50/60'">
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-sm font-medium" :class="checksOk ? 'text-emerald-700' : 'text-amber-700'">
+            数字对账 {{ serverReport.checksPassed }}/{{ serverReport.checksTotal }} 项一致
+            <span v-if="!checksOk" class="font-normal">（有不一致，见明细）</span>
+          </p>
+          <button class="text-xs text-slate-500 hover:underline shrink-0" @click="showChecks = !showChecks">
+            {{ showChecks ? '收起明细' : '查看明细' }}
+          </button>
+        </div>
+        <div v-if="showChecks" class="mt-2 divide-y divide-slate-100">
+          <div v-for="(c, i) in serverReport.checks" :key="'term-check-'+i" class="py-2 text-xs">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-slate-600">{{ c.label }}</span>
+              <span :class="c.ok ? 'text-emerald-600' : 'text-red-600'">{{ c.ok ? '一致' : '不一致' }}</span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-0.5">报告写 {{ c.claim }}，事实为 {{ c.expected }}</p>
+          </div>
+        </div>
+      </div>
+
       <div class="grid lg:grid-cols-3 gap-3">
         <div class="rounded-xl border border-[#e6edf5] bg-white p-4">
           <div class="flex justify-between mb-2"><p class="text-xs font-semibold text-[#24435c]">课程风险分布</p><span class="text-[10px] text-slate-400">{{ courses.length }} 门</span></div>
@@ -130,6 +152,7 @@ const ready = ref(false)
 const generating = ref(false)
 const generationStep = ref(0)
 const serverReport = ref(null)
+const showChecks = ref(false)
 const serverLoading = ref(false)
 const activeStudent = computed(() => serverReport.value?.fact || props.student || {})
 const generationMessages = [
@@ -199,7 +222,13 @@ const donutStyle = computed(() => {
   })
   return parts.length ? `conic-gradient(${parts.join(', ')})` : '#e5e7eb'
 })
+const checksOk = computed(() => !!serverReport.value
+  && (serverReport.value.checksTotal || 0) === (serverReport.value.checksPassed || 0))
 const actions = computed(() => {
+  const serverActions = serverReport.value?.actions
+  if (serverActions?.length) {
+    return serverActions.map((a) => a.label || a.text || String(a)).filter(Boolean)
+  }
   const arr = []
   if (hardCount.value) arr.push(`优先核对 ${hardCount.value} 门硬门槛课程的缺课与考试资格`)
   if (riskCount.value) arr.push(`逐一约谈 ${riskCount.value} 门风险课程对应的学习问题`)

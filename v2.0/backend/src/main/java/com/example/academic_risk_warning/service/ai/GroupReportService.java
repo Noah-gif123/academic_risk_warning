@@ -21,6 +21,8 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 群体报告（M8）：教学班报告与行政班报告。
@@ -873,6 +875,9 @@ public class GroupReportService {
         List<CounselorStudentDetailVO.CourseRow> courses = d.getCourses() == null ? List.of() : d.getCourses();
         List<CounselorStudentDetailVO.InterventionRow> interventions = d.getInterventions() == null ? List.of() : d.getInterventions();
         int riskCount = 0, hardCount = 0, incomplete = 0, absent = 0, late = 0, leave = 0;
+        long effective = interventions.stream().filter(i -> "EFFECTIVE".equals(i.getEffective())).count();
+        long ineffective = interventions.stream().filter(i -> "INEFFECTIVE".equals(i.getEffective())).count();
+        long referred = interventions.stream().filter(i -> "REFERRED".equals(i.getReferStatus())).count();
         BigDecimal total = BigDecimal.ZERO;
         int scored = 0;
         StringBuilder focus = new StringBuilder();
@@ -930,21 +935,72 @@ public class GroupReportService {
         sections.add(new ReportContent.Section("重点关注课程",
                 focus.length() == 0 ? "当前学期没有触发风险门槛的课程。" : focus.toString()));
         sections.add(new ReportContent.Section("处理记录与干预效果",
-                "当前学期共有 " + interventions.size() + " 条处理记录；有效 "
-                        + interventions.stream().filter(i -> "EFFECTIVE".equals(i.getEffective())).count()
-                        + " 条，无效 " + interventions.stream().filter(i -> "INEFFECTIVE".equals(i.getEffective())).count()
-                        + " 条，已上报 " + interventions.stream().filter(i -> "REFERRED".equals(i.getReferStatus())).count()
-                        + " 条。"));
+                "当前学期共有 " + interventions.size() + " 条处理记录；有效 " + effective
+                        + " 条，无效 " + ineffective + " 条，已上报 " + referred + " 条。"));
         sections.add(new ReportContent.Section("辅导员动作清单",
                 "1）核对 " + hardCount + " 门硬门槛课程的缺课与考试资格；2）约谈 " + riskCount
                         + " 门风险课程对应的学习问题；3）T+7 复评缺课与成绩变化。"));
         ReportContent content = new ReportContent(
                 d.getStudentName() + " 当前学期 " + courses.size() + " 门课程，" + riskCount
                         + " 门风险，平均总评 " + avg + "。", sections);
+        auditStudentTerm(content, courses.size(), riskCount, hardCount, incomplete, absent, late, leave, avg,
+                interventions.size(), effective, ineffective, referred);
+        if (hardCount > 0) {
+            content.actions.add(termAction("ATTENDANCE_CHECK", "核对 " + hardCount + " 门硬门槛课程的缺课与考试资格"));
+        }
+        if (riskCount > 0) {
+            content.actions.add(termAction("ASK_TEACHER", "逐一约谈 " + riskCount + " 门风险课程对应的学习问题"));
+        }
+        if (incomplete > 0) {
+            content.actions.add(termAction("HOMEWORK_FILL", "补齐 " + incomplete + " 门未定稿课程的成绩/考勤证据"));
+        }
+        if (ineffective > 0) {
+            content.actions.add(termAction("REDO", "复核 " + ineffective + " 条无效干预并决定是否上报教务"));
+        }
+        content.actions.add(termAction("T7_REVIEW", "T+7 复评当前学期风险课程与缺课变化"));
         String title = d.getStudentName() + " · 学生学期学情汇总报告（" + nz(d.getTermName()) + "）";
         Long id = persist("STUDENT_TERM", d.getStudentId(), null, null, null, null,
                 d.getTermId(), title, fact, content, "TEMPLATE", null, 0, operatorId);
         return detail(id);
+    }
+
+    /** 学生学期汇总报告的数字对账：只核对报告正文明确写出的关键数字，不冒充 LLM 审计。 */
+    private void auditStudentTerm(ReportContent content, int courseCount, int riskCount, int hardCount, int incomplete,
+                                  int absent, int late, int leave, String avg, int interventionCount,
+                                  long effective, long ineffective, long referred) {
+        StringBuilder sb = new StringBuilder(content.getSummary());
+        for (ReportContent.Section s : content.sections) {
+            sb.append('\n').append(s.getText());
+        }
+        String text = sb.toString();
+        List<NumberAuditor.Check> checks = new ArrayList<>();
+        addTermCheck(checks, "课程门数", text, "当前学期共\\s*(\\d+)\\s*门课程", String.valueOf(courseCount));
+        addTermCheck(checks, "风险课程数", text, "(\\d+)\\s*门存在风险", String.valueOf(riskCount));
+        addTermCheck(checks, "硬门槛课程数", text, "(\\d+)\\s*门触发硬门槛", String.valueOf(hardCount));
+        addTermCheck(checks, "未定稿课程数", text, "成绩未齐\\s*(\\d+)\\s*门", String.valueOf(incomplete));
+        addTermCheck(checks, "累计缺课", text, "累计缺课\\s*(\\d+)\\s*次", String.valueOf(absent));
+        addTermCheck(checks, "累计迟到", text, "迟到\\s*(\\d+)\\s*次", String.valueOf(late));
+        addTermCheck(checks, "累计请假", text, "请假\\s*(\\d+)\\s*次", String.valueOf(leave));
+        addTermCheck(checks, "平均总评", text, "平均总评\\s*([0-9.]+|—)", avg);
+        addTermCheck(checks, "处理记录", text, "共有\\s*(\\d+)\\s*条处理记录", String.valueOf(interventionCount));
+        addTermCheck(checks, "有效干预", text, "有效\\s*(\\d+)\\s*条", String.valueOf(effective));
+        addTermCheck(checks, "无效干预", text, "无效\\s*(\\d+)\\s*条", String.valueOf(ineffective));
+        addTermCheck(checks, "已上报", text, "已上报\\s*(\\d+)\\s*条", String.valueOf(referred));
+        content.checks = checks;
+    }
+
+    private void addTermCheck(List<NumberAuditor.Check> checks, String label, String text, String regex, String expected) {
+        Matcher m = Pattern.compile(regex).matcher(text);
+        String claim = m.find() ? m.group(1) : "未找到";
+        checks.add(new NumberAuditor.Check(label, claim, expected, expected.equals(claim)));
+    }
+
+    private Map<String, Object> termAction(String type, String label) {
+        Map<String, Object> a = new LinkedHashMap<>();
+        a.put("type", type);
+        a.put("label", label);
+        a.put("payload", new LinkedHashMap<>());
+        return a;
     }
 
     // ============================================================ 七段式（与学生报告同构）
