@@ -25,6 +25,63 @@
       </div>
     </section>
 
+    <section v-if="termNoData" class="card border-amber-200 bg-amber-50/60 p-3">
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <p class="text-xs text-amber-800">该学期暂无教学班/选课数据；课程、学生、教师为全校口径。</p>
+        <button class="text-xs text-amber-800 underline" @click="backToCurrent">回到当前学期</button>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <div class="card p-5">
+        <div class="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <h2 class="text-sm font-semibold text-[#17324b]">全校风险概览</h2>
+            <p class="text-[11px] text-slate-400 mt-1">按选课记录统计；风险率 = 红+橙+黄 ÷ 总选课</p>
+          </div>
+          <button class="text-xs text-[#0f9d8a] hover:underline" @click="$router.push('/admin/stats')">统计看板 →</button>
+        </div>
+        <div v-if="statsLoading" class="text-xs text-slate-400 mt-4">加载中…</div>
+        <div v-else-if="statsError" class="text-xs text-red-500 mt-4">{{ statsError }}</div>
+        <template v-else-if="riskReady">
+          <div class="grid grid-cols-4 gap-2 mt-4">
+            <div v-for="l in riskLevels" :key="l.key">
+              <p class="text-[10px] text-slate-400">{{ l.label }}</p>
+              <p class="text-[24px] leading-none font-semibold mt-1" :class="l.color">{{ l.value }}</p>
+            </div>
+          </div>
+          <div class="mt-4 h-2 rounded-full overflow-hidden flex bg-slate-100">
+            <span v-for="l in riskLevels" :key="l.key" :class="l.bar" :style="{ width: l.pct + '%' }"></span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2">风险率 {{ riskRatioText }}% · 共 {{ riskTotal }} 条选课记录</p>
+        </template>
+        <div v-else class="text-sm text-slate-400 mt-4">该学期暂无风险数据</div>
+      </div>
+
+      <div class="card p-5">
+        <div class="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <h2 class="text-sm font-semibold text-[#17324b]">重点风险课程 Top5</h2>
+            <p class="text-[11px] text-slate-400 mt-1">按红 + 橙人数排序</p>
+          </div>
+          <button class="text-xs text-[#0f9d8a] hover:underline" @click="$router.push('/admin/stats')">统计看板 →</button>
+        </div>
+        <div v-if="statsLoading" class="text-xs text-slate-400 mt-4">加载中…</div>
+        <div v-else-if="courseTop.length" class="mt-4 space-y-3">
+          <div v-for="(c, i) in courseTop" :key="c.name">
+            <div class="flex items-center justify-between gap-3 text-xs">
+              <span class="text-slate-700 truncate">{{ i + 1 }}. {{ c.name }}</span>
+              <span class="text-slate-400 shrink-0">红+橙 {{ c.riskCount }} 人</span>
+            </div>
+            <div class="h-1.5 bg-slate-100 rounded mt-1 overflow-hidden">
+              <div class="h-full rounded bg-[#0f9d8a]" :style="{ width: c.pct + '%' }"></div>
+            </div>
+          </div>
+        </div>
+        <div v-else class="text-sm text-slate-400 mt-4">该学期暂无课程风险数据</div>
+      </div>
+    </section>
+
     <section v-if="pendingCount" class="card border-amber-200 bg-amber-50/60 p-4">
       <div class="flex items-center justify-between gap-3 flex-wrap">
         <div>
@@ -63,6 +120,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { adminPortalApi } from '../../api/adminPortal'
 import { adminApi } from '../../api/admin'
+import { statsApi } from '../../api/stats'
 import InterventionMetricsCard from '../../components/InterventionMetricsCard.vue'
 
 const terms = ref([])
@@ -70,6 +128,10 @@ const termId = ref('')
 const d = ref({})
 const message = ref('')
 const ok = ref(true)
+const risk = ref({})
+const courses = ref([])
+const statsLoading = ref(false)
+const statsError = ref('')
 
 const entries = [
   { label: '基础数据', desc: '学期 / 课程 / 师生', path: '/admin/base' },
@@ -87,12 +149,42 @@ const more = [
   { label: '运行轨迹', path: '/admin/trace' }
 ]
 
+const hasTermData = computed(() => ((d.value.offeringCount || 0) > 0) || ((d.value.teachingClassCount || 0) > 0))
+const termNoData = computed(() => !!termId.value && !hasTermData.value)
+
 const stats = computed(() => [
   { label: '课程', value: d.value.courseCount ?? 0, hint: '课程库' },
-  { label: '教学班', value: d.value.teachingClassCount ?? 0, hint: '本学期' },
+  { label: '教学班', value: (termId.value && !hasTermData.value) ? '—' : (d.value.teachingClassCount ?? 0), hint: termId.value ? '选中学习期' : '本学期' },
   { label: '在册学生', value: d.value.studentCount ?? 0, hint: '全部在读' },
   { label: '任课教师', value: d.value.teacherCount ?? 0, hint: '在任教师' }
 ])
+
+const riskTotal = computed(() => Number(risk.value.total || 0))
+const riskReady = computed(() => riskTotal.value > 0)
+const riskLevels = computed(() => {
+  const total = riskTotal.value
+  return [
+    { key: 'red', label: '红色', value: risk.value.red ?? 0, color: 'text-red-600', bar: 'bg-red-400' },
+    { key: 'orange', label: '橙色', value: risk.value.orange ?? 0, color: 'text-orange-600', bar: 'bg-orange-400' },
+    { key: 'yellow', label: '黄色', value: risk.value.yellow ?? 0, color: 'text-amber-600', bar: 'bg-amber-400' },
+    { key: 'green', label: '绿色', value: risk.value.green ?? 0, color: 'text-emerald-600', bar: 'bg-emerald-400' }
+  ].map((x) => ({ ...x, pct: total > 0 ? x.value / total * 100 : 0 }))
+})
+const riskRatioText = computed(() => {
+  if (risk.value.riskRatio != null) return Number(risk.value.riskRatio).toFixed(1)
+  if (!riskTotal.value) return '0.0'
+  const risky = (risk.value.red || 0) + (risk.value.orange || 0) + (risk.value.yellow || 0)
+  return (risky / riskTotal.value * 100).toFixed(1)
+})
+const courseTop = computed(() => {
+  const max = Math.max(1, ...courses.value.map((c) => (c.red || 0) + (c.orange || 0)))
+  return courses.value
+    .map((c) => ({ name: c.name, riskCount: (c.red || 0) + (c.orange || 0) }))
+    .filter((c) => c.riskCount > 0)
+    .sort((a, b) => b.riskCount - a.riskCount)
+    .slice(0, 5)
+    .map((c) => ({ ...c, pct: c.riskCount / max * 100 }))
+})
 
 const pendingItems = computed(() => {
   const v = d.value
@@ -112,9 +204,30 @@ function toast(msg, isOk = true) {
   ok.value = isOk
   setTimeout(() => { if (message.value === msg) message.value = '' }, 3500)
 }
+function backToCurrent() {
+  termId.value = ''
+  load()
+}
 async function load() {
+  statsLoading.value = true
+  statsError.value = ''
   try { d.value = await adminPortalApi.dashboard(termId.value || undefined) }
   catch (e) { toast(e.message, false) }
+  try {
+    const t = termId.value || undefined
+    const [ov, dist] = await Promise.all([
+      statsApi.overview({ termId: t, period: 'term' }),
+      statsApi.distribution({ termId: t, period: 'term' })
+    ])
+    risk.value = ov.current || {}
+    courses.value = dist.current?.byCourse || []
+  } catch (e) {
+    statsError.value = e?.message || '统计加载失败'
+    risk.value = {}
+    courses.value = []
+  } finally {
+    statsLoading.value = false
+  }
 }
 onMounted(async () => {
   try {

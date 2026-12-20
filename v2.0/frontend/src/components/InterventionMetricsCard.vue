@@ -13,7 +13,7 @@
 
     <p v-if="error" class="text-xs text-red-600">{{ error }}</p>
 
-    <div v-if="data" class="grid gap-3" :class="compact ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 md:grid-cols-5'">
+    <div v-if="data" class="grid grid-cols-2 md:grid-cols-5 gap-3">
       <div v-for="t in tiles" :key="t.key" class="rounded-lg bg-slate-50 p-3">
         <p class="text-xs text-slate-400">{{ t.label }}</p>
         <p class="text-lg font-semibold mt-0.5" :class="t.color">{{ t.value }}</p>
@@ -80,7 +80,7 @@ const tiles = computed(() => {
     { key: 'pending', label: '待回访', value: d.pendingCount ?? 0, color: d.pendingCount > 0 ? 'text-amber-600' : 'text-slate-800', hint: '督促教务处与辅导员回访' },
     { key: 'recurrence', label: '复发', value: (d.recurrenceRate ?? 0) + '%', color: d.recurrenceCount > 0 ? 'text-red-600' : 'text-slate-800', hint: `干预后又新增 ${d.recurrenceCount} 条` }
   ]
-  return props.compact ? all.slice(0, 3) : all
+  return all
 })
 
 async function load() {
