@@ -539,6 +539,7 @@ academic_risk_warning/
 | [v3.0/tool/verify_p1.ps1](v3.0/tool/verify_p1.ps1) | P1 集成验收 |
 | [v2.0/ai/rag-eval.md](v2.0/ai/rag-eval.md) | RAG 架构与评测 |
 | [v3.0/evidence/P3.md](v3.0/evidence/P3.md) | Dify Diagnostician 证据 |
+| [v3.0/docs/ai-collaboration/README.md](v3.0/docs/ai-collaboration/README.md) | 国赛三组核心 AI 迭代：Prompt → AI → 人工抓错 → 修复 → 验证 |
 | [v2.0/README.md](v2.0/README.md) | 历史 v2.0 说明 |
 
 ---

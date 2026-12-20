@@ -150,6 +150,7 @@ model / promptVersion / tokens 会写入报告
 | `eval/` | Agent 30 题、RAG 回放、P3 parity、基线 |
 | `evidence/` | P0–P3 证据卡、消融原始 JSON |
 | `p3/` | Diagnostician Prompt、Dify 工具契约、parity 截图 |
+| `docs/ai-collaboration/` | 国赛三组核心 AI 迭代逐轮档案（Prompt / AI 第一版 / 人工抓错 / 修复 / 验证） |
 | `docs/prompt-history.md` | Prompt 版本与变更记录 |
 | `docs/ablation.md` | 因子消融与阈值敏感性表 |
 
