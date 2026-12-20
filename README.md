@@ -14,7 +14,7 @@
 版本：v3.0
 前端：Vue 3 + Vite，默认 5174
 后端：Spring Boot 4 + Java 17，默认 18101
-数据库：MySQL，代码主库 study_warning_system_v3；比赛固定演示库 study_warning_system_demo
+数据库：MySQL，代码主库 study_warning_system_v3；比赛演示库 study_warning_system_demo（完整快照）
 AI：Dify / OpenAI 兼容直连 / 规则模板三层降级
 ```
 
@@ -287,13 +287,15 @@ arw-demo-web    healthy
 http://localhost:5174/index.html#/login
 ```
 
-固定演示数据：
+固定演示数据（完整快照）：
 
 ```text
-1 个学期 / 1 个行政班 / 12 名学生
-4 门课程 / 4 个教学班 / 48 条选课
-8 条预警 / 3 条干预 / 4 份报告 / 2 条通知
+1 个学期 / 8 个行政班 / 308 名学生
+9 门课程 / 50 个教学班 / 14 名教师 / 1,927 条选课
+662 条预警 / 530 条干预 / 19 份学习评价报告 / 792 条通知
 ```
+
+> 说明：CI 的 P1 冒烟仍使用 12 人 `snapshot_demo.sql`；比赛演示使用 308 人 `snapshot_v3.sql`。
 
 ### 7.7 四端账号
 

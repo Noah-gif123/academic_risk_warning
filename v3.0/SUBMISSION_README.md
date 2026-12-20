@@ -4,19 +4,20 @@
 
 ## 固定演示数据
 
-为了让 3–5 分钟演示稳定，包内使用固定演示快照：
+包内使用完整演示快照（`sql/snapshot_v3.sql`）：
 
 ```text
 1 个学期
-1 个行政班
-12 个学生
-4 门课程
-4 个教学班
-48 条选课
-8 条预警
-3 条干预
-4 份最新报告
-2 条通知
+8 个行政班
+308 名学生
+9 门课程
+50 个教学班
+14 名教师
+1,927 条选课
+662 条预警
+530 条干预
+19 份学习评价报告
+792 条通知
 ```
 
 账号：
@@ -34,7 +35,7 @@
 backend/             Spring Boot 4 后端源码
 frontend/            Vue 3 + Vite 前端源码
 sql/                 建库、增量脚本与 v3 演示快照
-docs/                OpenAPI、Prompt 演进、消融表、启动说明
+docs/                OpenAPI、Prompt 演进、Prompt 快照、消融表、启动说明
 eval/                Agent / RAG 评测用例与结果
 evidence/            P0–P3 证据卡与消融原始数据
 p3/                  Diagnostician Prompt、Dify 配置与 parity 材料
@@ -70,6 +71,25 @@ docker compose down
 ```
 
 > 首次构建需要拉取 MySQL / Gradle / Node 镜像，时间较长。
+
+## 10 分钟复现顺序
+
+```text
+0–2 分钟：安装/确认 Docker Desktop
+2–4 分钟：复制 .env.v3.example 为 .env
+4–7 分钟：docker compose up -d --build
+7–9 分钟：等待 MySQL/app/web healthy
+9–10 分钟：打开 5174，四端登录，查看固定演示数据
+```
+
+检查命令：
+
+```bash
+docker compose ps
+curl http://127.0.0.1:18101/api/ai/health
+```
+
+`verify_p1.mjs` 在源码仓库根目录运行，需 `.env` 中 `CAPTCHA_DEBUG=true`；验收后改回 false。
 
 ## 本机启动
 

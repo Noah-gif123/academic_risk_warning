@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   生成传智杯源码提交包（干净目录 + zip）。
 .DESCRIPTION
@@ -52,7 +52,7 @@ Copy-Tree (Join-Path $root 'v2.0\frontend') (Join-Path $pkg 'frontend') `
 
 Write-Host '== 复制 SQL 与文档'
 Copy-Tree (Join-Path $root 'v2.0\sql') (Join-Path $pkg 'sql') @() @()
-Copy-Item (Join-Path $root 'v3.0\sql\snapshot_demo.sql') (Join-Path $pkg 'sql\snapshot_demo.sql') -Force
+Copy-Item (Join-Path $root 'v3.0\sql\snapshot_v3.sql') (Join-Path $pkg 'sql\snapshot_v3.sql') -Force
 Copy-Tree (Join-Path $root 'v3.0\sql\seeds') (Join-Path $pkg 'sql\seeds') @() @()
 New-Item -ItemType Directory -Force -Path (Join-Path $pkg 'sql\v3') | Out-Null
 Get-ChildItem (Join-Path $root 'v3.0\sql') -File -Filter '*.sql' | Where-Object { $_.Name -notin @('snapshot_v3.sql','snapshot_demo.sql') } | ForEach-Object {
@@ -62,6 +62,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $pkg 'docs') | Out-Null
 Copy-One (Join-Path $root 'v3.0\docs\openapi.yaml') (Join-Path $pkg 'docs\openapi.yaml')
 Copy-One (Join-Path $root 'v3.0\docs\prompt-history.md') (Join-Path $pkg 'docs\prompt-history.md')
 Copy-One (Join-Path $root 'v3.0\docs\ablation.md') (Join-Path $pkg 'docs\ablation.md')
+Copy-Tree (Join-Path $root 'v3.0\docs\prompt-snapshots') (Join-Path $pkg 'docs\prompt-snapshots') @() @()
 Copy-One (Join-Path $root 'v3.0\SUBMISSION_README.md') (Join-Path $pkg 'docs\README.md')
 Copy-One (Join-Path $root 'v3.0\SUBMISSION_README.md') (Join-Path $pkg 'README.md')
 Copy-One (Join-Path $root 'v3.0\.env.v3.example') (Join-Path $pkg '.env.v3.example')
@@ -110,7 +111,7 @@ Write-Host '== 检查包内容'
 $files = Get-ChildItem $pkg -Recurse -File | Measure-Object
 $size = (Get-ChildItem $pkg -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
 Write-Host ("   文件数={0} 大小={1:N1} MB" -f $files.Count, $size)
-foreach ($must in @('backend\build.gradle','frontend\package.json','sql\snapshot_demo.sql','docker-compose.yml','README.md')) {
+foreach ($must in @('backend\build.gradle','frontend\package.json','sql\snapshot_v3.sql','docker-compose.yml','README.md')) {
     if (-not (Test-Path (Join-Path $pkg $must))) { throw "提交包缺少：$must" }
 }
 
