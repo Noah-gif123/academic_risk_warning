@@ -1,5 +1,6 @@
 package com.example.academic_risk_warning.controller;
 
+import com.example.academic_risk_warning.common.BizException;
 import com.example.academic_risk_warning.common.Result;
 import com.example.academic_risk_warning.config.AiProperties;
 import com.example.academic_risk_warning.security.LoginUser;
@@ -109,8 +110,25 @@ public class AiController {
     @GetMapping("/runs/latest")
     public Result<Map<String, Object>> latestRun(@RequestParam String scene) {
         LoginUser user = UserContext.require();
+        if (!sceneAllowed(user.getRole(), scene)) {
+            throw new BizException(403, "当前角色无权查看该场景的运行步骤");
+        }
         Long operatorId = user.getRefId() != null ? user.getRefId() : user.getAccountId();
         return Result.ok(runService.latest(operatorId, scene));
+    }
+
+    /** 运行步骤按角色隔离；同一 refId 在不同角色间可能重复，不能只按 operator_id 放行。 */
+    private static boolean sceneAllowed(String role, String scene) {
+        if (role == null || scene == null) {
+            return false;
+        }
+        return switch (scene) {
+            case "GROUP_REPORT" -> "TEACHER".equals(role) || "COUNSELOR".equals(role);
+            case "STUDENT_TERM" -> "COUNSELOR".equals(role);
+            case "REPORT", "QA" -> "STUDENT".equals(role);
+            case "GRADING", "QUESTION" -> "TEACHER".equals(role);
+            default -> false;
+        };
     }
 
     @GetMapping("/usage")

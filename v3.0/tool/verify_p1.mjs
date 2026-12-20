@@ -50,6 +50,24 @@ else bad('辅导员读取本人行政班报告')
 const term = await json('/api/counselor/reports/students/1/term-report', { method: 'POST', headers: { ...auth(users['C001'].token), 'Content-Type': 'application/json' }, body: '{}' })
 if (term.status === 200 && term.data.code === 0 && term.data.data.sections.length >= 4) ok('学生学期报告生成', `sections=${term.data.data.sections.length}`)
 else bad('学生学期报告生成')
+const termData = term.data?.data || {}
+if (termData.checksTotal >= 12 && termData.checksPassed === termData.checksTotal && (termData.actions || []).length > 0) {
+  ok('term report checks/actions', `${termData.checksPassed}/${termData.checksTotal}, actions=${(termData.actions || []).length}`)
+} else {
+  bad('term report checks/actions', `checks=${termData.checksPassed}/${termData.checksTotal}`)
+}
+const run = await json('/api/ai/runs/latest?scene=STUDENT_TERM', { headers: auth(users['C001'].token) })
+if (run.status === 200 && run.data.code === 0 && run.data.data.runId && (run.data.data.steps || []).length >= 5) {
+  ok('term report ai_run steps', `steps=${(run.data.data.steps || []).length}`)
+} else {
+  bad('term report ai_run steps')
+}
+const deniedRun = await json('/api/ai/runs/latest?scene=STUDENT_TERM', { headers: auth(users['1001'].token) })
+if (deniedRun.status === 403 || deniedRun.data?.code === 403) ok('role isolation: teacher cannot read counselor steps')
+else bad('role isolation: teacher cannot read counselor steps', `HTTP ${deniedRun.status}`)
+const deniedGroup = await json('/api/ai/runs/latest?scene=GROUP_REPORT', { headers: auth(users['20250001'].token) })
+if (deniedGroup.status === 403 || deniedGroup.data?.code === 403) ok('role isolation: student cannot read group steps')
+else bad('role isolation: student cannot read group steps', `HTTP ${deniedGroup.status}`)
 
 const pdfRes = await fetch(`${BASE}/api/counselor/reports/students/1/term-report/pdf`, { headers: auth(users['C001'].token) })
 const pdf = Buffer.from(await pdfRes.arrayBuffer())

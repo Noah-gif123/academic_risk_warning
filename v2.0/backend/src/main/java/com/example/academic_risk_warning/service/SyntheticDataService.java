@@ -178,6 +178,14 @@ public class SyntheticDataService {
 
         for (int ci = 0; ci < courseCount; ci++) {
             String courseName = COURSE_NAMES[ci];
+            // 演示库已有“数据结构（Java）”；合成历史学期时复用同名课程，避免课程库无意义扩容。
+            if ("数据结构".equals(courseName)) {
+                Course alias = courseMapper.selectOne(Wrappers.<Course>lambdaQuery()
+                        .eq(Course::getCourseName, "数据结构（Java）").last("limit 1"));
+                if (alias != null) {
+                    courseName = "数据结构（Java）";
+                }
+            }
             Course course = courseMapper.selectOne(Wrappers.<Course>lambdaQuery()
                     .eq(Course::getCourseName, courseName).last("limit 1"));
             if (course == null) {
