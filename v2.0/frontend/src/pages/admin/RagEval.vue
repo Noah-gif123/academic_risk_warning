@@ -27,7 +27,7 @@
           <div><p class="text-slate-400">Recall@K</p><b>{{ pct(data[m.key].recallAtK) }}</b></div>
           <div><p class="text-slate-400">MRR</p><b>{{ pct(data[m.key].mrr) }}</b></div>
           <div><p class="text-slate-400">NDCG@K</p><b>{{ pct(data[m.key].ndcgAtK) }}</b></div>
-          <div><p class="text-slate-400">正确拒答</p><b>{{ pct(data[m.key].refuseAccuracy) }}</b></div>
+          <div><p class="text-slate-400">正确拒答</p><b>{{ data[m.key].unanswerable === 0 ? '—' : pct(data[m.key].refuseAccuracy) }}</b></div>
           <div><p class="text-slate-400">误拒</p><b>{{ pct(data[m.key].falseRefuse) }}</b></div>
           <div><p class="text-slate-400">平均耗时</p><b>{{ data[m.key].avgMs }} ms</b></div>
         </div>
