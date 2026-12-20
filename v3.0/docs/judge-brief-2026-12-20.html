@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>评委速览 · 学情预警与个性化学习管理系统</title>
+<style>
+  @page { size: A4; margin: 11mm 12mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; color: #17324b; font-size: 9.4pt; line-height: 1.48; }
+  h1 { font-size: 19pt; margin: 0 0 2mm; letter-spacing: -.3pt; }
+  .sub { color: #5b7184; font-size: 9.4pt; margin: 0 0 5mm; }
+  .line { height: 1.1pt; background: linear-gradient(90deg,#0f9d8a,#7aa7c7,#dfe9f2); margin: 3mm 0; }
+  h2 { font-size: 10.6pt; margin: 0 0 1.8mm; color: #0b7d6e; }
+  p { margin: 0 0 1.5mm; }
+  ul { margin: 0 0 1.5mm 4.5mm; padding: 0; }
+  li { margin: 0 0 1mm; }
+  .lead { font-size: 11pt; color: #17324b; margin-bottom: 2mm; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm 5mm; }
+  .box { background: #f5fbf9; border: 0.5pt solid #cfe9e3; border-radius: 2.2mm; padding: 2.5mm 3mm; }
+  .box h3 { font-size: 9.8pt; margin: 0 0 1.2mm; color: #0b7d6e; }
+  table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 2mm; font-size: 8.8pt; }
+  th, td { border-bottom: 0.4pt solid #dfe9f2; padding: 1.1mm 1.2mm; text-align: left; vertical-align: top; }
+  th { color: #668092; font-weight: 600; background: #f5fbf9; }
+  .num { font-size: 12pt; font-weight: 700; color: #17324b; }
+  .muted { color: #6f8395; }
+  .tag { display: inline-block; padding: .3mm 1.8mm; border-radius: 1.2mm; background: #e8f7f3; color: #0b7d6e; font-size: 8pt; margin-right: 1mm; }
+  .footer { margin-top: 3mm; padding-top: 2mm; border-top: .5pt solid #dfe9f2; color: #8a9aaa; font-size: 7.8pt; }
+  .small { font-size: 8.4pt; color: #5b7184; }
+</style>
+</head>
+<body>
+  <h1>学情预警与个性化学习管理系统</h1>
+  <p class="sub">国赛评委速览 · 让 AI 负责表达，让规则负责数字，让每个结论回到事实与证据。</p>
+  <div class="line"></div>
+
+  <p class="lead"><b>一句话：</b>不是让大模型多写，而是让大模型少错——事实包、数字对账、证据台账和拒答机制，共同约束报告与答疑。</p>
+
+  <div class="grid">
+    <div class="box">
+      <h3>问题与方案</h3>
+      <p>高校学情预警的难点不是“算得出来”，而是把分散的课程、考勤、成绩、干预转成<b>可解释、可处置、可复盘</b>的结论。</p>
+      <p>系统覆盖学生、教师、辅导员、教务四端：规则引擎产生事实包，AI 只写解释；结论回到证据，无依据则拒答；干预与 T+7 复评形成闭环。</p>
+    </div>
+    <div class="box">
+      <h3>三个 AI 真实迭代</h3>
+      <p><span class="tag">01 报告</span>从静态样板到真实 7 步链路、报告快照、六维雷达、OpenPDF。</p>
+      <p><span class="tag">02 台账</span>工具白名单、四角色、EvidenceLedger；假数字 999999 被检出，空台账触发降级。</p>
+      <p><span class="tag">03 RAG</span>误拒 46.3% 保留为失败记录；换独立题复测；课程信息问题补同义改写，无 Key 时走本地余弦融合。</p>
+    </div>
+  </div>
+
+  <h2 style="margin-top:4mm">关键证据（当前学期 2026-2027-1）</h2>
+  <table>
+    <tr>
+      <th>规模</th><th>预警与处置</th><th>报告可信度</th><th>评测与工程</th>
+    </tr>
+    <tr>
+      <td><span class="num">308</span> 学生<br>1,927 条选课<br>9 门课程 / 50 教学班</td>
+      <td><span class="num">662</span> 条预警<br><span class="num">80.1%</span> 干预覆盖率<br><span class="num">42%</span> 回访有效率<br>平均响应 51.9h / 复发 0</td>
+      <td><span class="num">12/12</span> 学期报告数字对账<br>30 份报告抽检：268/270 项通过<br><span class="num">6/6</span> 教学班 / <span class="num">7/7</span> 行政班<br>报告带来源、Prompt 版本、对账明细</td>
+      <td><span class="num">18/18</span> P1 集成验收<br>RAG 独立集：Recall 1.00<br>正确拒答 0.90 / 误拒 0<br>300+ 条 Git 提交 / 3 组 AI 档案</td>
+    </tr>
+  </table>
+
+  <div class="grid">
+    <div class="box">
+      <h3>安全与可复现</h3>
+      <p>登录令牌只存 SHA-256 哈希；单点登录、过期清理、运行步骤角色隔离、文件下载按选课/行政班/开课实例授权、CORS 白名单。</p>
+      <p>快照 + Docker + 一键 P1 + 10 分钟复现路径；完整安全审计见 <span class="muted">docs/security-audit-2026-12-20.md</span>。</p>
+    </div>
+    <div class="box">
+      <h3>边界与诚实声明</h3>
+      <p>演示数据为 308 人完整快照 + 3 个历史合成学期，<b>不是真实学校试点</b>；干预有效率是人工回访的观察性结果，<b>不作因果结论</b>。</p>
+      <p>无 Key 时 AI 降级为规则模板；“本地融合”是 TF-IDF 余弦，不冒充神经 embedding。</p>
+    </div>
+  </div>
+
+  <h2 style="margin-top:3.5mm">过程与意图控制</h2>
+  <ul>
+    <li><b>先约束，再生成：</b>事实包先于 Prompt；数字必须命中事实包；RAG 引用必须带 chunkId；工具只读白名单。</li>
+    <li><b>三条防线：</b>规则模板 → LLM/直连 → 失败降级；报告数字对账失败会重写/降级，不让未核验数字进入结论。</li>
+    <li><b>可复现证据：</b>Prompt 原文、AI 第一版、人工抓错、修复 commit、验证命令均在 <span class="muted">docs/ai-collaboration/</span>。</li>
+  </ul>
+
+  <p class="small" style="margin-top:2.5mm">查看顺序：<b>README → 技术文档 §4（三组案例）→ §6（安全/工程）→ §8（结果与评测）</b>；10 分钟复现见 <span class="muted">START_HERE.md</span>。</p>
+  <div class="footer">国赛材料 · 匿名演示版 · 数据为合成/演示数据，不含真实学生个人信息</div>
+</body>
+</html>

@@ -154,6 +154,8 @@ model / promptVersion / tokens 会写入报告
 | `p3/` | Diagnostician Prompt、Dify 工具契约、parity 截图 |
 | `docs/ai-collaboration/` | 国赛三组核心 AI 迭代逐轮档案（Prompt / AI 第一版 / 人工抓错 / 修复 / 验证） |
 | `docs/security-audit-2026-12-20.md` | 安全审计与加固记录（令牌哈希/单点登录、角色隔离、文件授权、CORS） |
+| `docs/judge-brief-2026-12-20.pdf` | 国赛评委一页速览 |
+| `docs/intervention-effectiveness-2026-12-20.md` | 干预有效性观察性证据与边界 |
 | `docs/prompt-history.md` | Prompt 版本与变更记录 |
 | `docs/ablation.md` | 因子消融与阈值敏感性表 |
 
