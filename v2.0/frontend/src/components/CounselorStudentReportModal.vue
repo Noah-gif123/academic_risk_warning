@@ -130,7 +130,7 @@
     </div>
 
     <GenerationOverlay :open="generating" :step="generationStep" title="正在生成学生学期汇总"
-                       subtitle="汇总当前学期全部课程、风险与干预记录" :agents="generationAgents"
+                       :subtitle="liveMessage || '汇总当前学期全部课程、风险与干预记录'" :agents="generationAgents"
                        :messages="generationMessages" flow="课程汇总 → 风险研判 → 成绩考勤 → 报告生成" />
   </ReportModalShell>
 </template>
@@ -141,6 +141,7 @@ import ReportModalShell from './ReportModalShell.vue'
 import GenerationOverlay from './GenerationOverlay.vue'
 import ReportSourceBadge from './ReportSourceBadge.vue'
 import { counselorApi } from '../api/counselor'
+import { aiApi } from '../api/ai'
 
 const props = defineProps({
   open: Boolean,
@@ -151,6 +152,7 @@ const emit = defineEmits(['close'])
 const ready = ref(false)
 const generating = ref(false)
 const generationStep = ref(0)
+const liveMessage = ref('')
 const serverReport = ref(null)
 const showChecks = ref(false)
 const serverLoading = ref(false)
@@ -240,17 +242,59 @@ function fmt(v) { return v ? String(v).replace('T', ' ').slice(0, 16) : '—' }
 function close() { emit('close') }
 async function loadServerReport() {
   const studentId = props.student?.studentId
-  if (!studentId) return
+  if (!studentId) {
+    ready.value = true
+    return
+  }
   serverLoading.value = true
+  ready.value = false
+  serverReport.value = null
   try {
-    let r = await counselorApi.termReportLatest(studentId)
-    if (!r) r = await counselorApi.termReportGenerate(studentId)
-    serverReport.value = r
+    const latest = await counselorApi.termReportLatest(studentId)
+    if (latest) {
+      serverReport.value = latest
+      ready.value = true
+      if (props.printOnOpen) setTimeout(() => printReport(), 120)
+      return
+    }
   } catch (e) {
-    // 离线或只读场景仍允许用当前详情数据生成预览
+    // 没有最新报告时继续生成
+  }
+  generating.value = true
+  generationStep.value = 1
+  liveMessage.value = ''
+  let baseRunId = 0
+  try {
+    baseRunId = Number((await aiApi.latestRun('STUDENT_TERM'))?.runId || 0)
+  } catch (e) {
+    baseRunId = 0
+  }
+  const poll = setInterval(async () => {
+    try {
+      const p = await aiApi.latestRun('STUDENT_TERM')
+      if (p?.runId && Number(p.runId) > baseRunId) {
+        const steps = p.steps || []
+        const maxStep = Math.max(0, ...steps.map(s => Number(s.stepNo || 0)))
+        if (maxStep > 0) generationStep.value = Math.min(6, maxStep)
+        if (steps.length) liveMessage.value = `真实步骤：${steps[steps.length - 1].name || ''}`
+      }
+    } catch (e) {
+      // 轮询失败不阻塞报告生成
+    }
+  }, 400)
+  try {
+    serverReport.value = await counselorApi.termReportGenerate(studentId)
+    generationStep.value = 6
+  } catch (e) {
     serverReport.value = null
   } finally {
+    clearInterval(poll)
     serverLoading.value = false
+    setTimeout(() => {
+      generating.value = false
+      ready.value = true
+      if (props.printOnOpen) setTimeout(() => printReport(), 120)
+    }, 300)
   }
 }
 async function printReport() {
@@ -263,16 +307,13 @@ async function printReport() {
   }
   window.print()
 }
-let timer = null
 watch(() => props.open, (v) => {
-  if (!v) { ready.value = false; generating.value = false; generationStep.value = 0; serverReport.value = null; clearInterval(timer); return }
+  if (!v) { ready.value = false; generating.value = false; generationStep.value = 0; liveMessage.value = ''; serverReport.value = null; return }
   ready.value = false
-  generating.value = true
+  generating.value = false
   generationStep.value = 0
+  liveMessage.value = ''
   serverReport.value = null
   loadServerReport()
-  clearInterval(timer)
-  timer = setInterval(() => { if (generationStep.value < 7) generationStep.value++ }, 450)
-  setTimeout(() => { clearInterval(timer); generating.value = false; ready.value = true; if (props.printOnOpen) setTimeout(() => printReport(), 120) }, 3200)
 })
 </script>

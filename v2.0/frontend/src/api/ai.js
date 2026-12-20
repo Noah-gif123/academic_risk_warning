@@ -27,7 +27,8 @@ export const reportApi = {
 
 /** AI 通道体检（部署后用 curl http://localhost:8080/api/ai/health 也可以） */
 export const aiApi = {
-  health: () => http.get('/ai/health')
+  health: () => http.get('/ai/health'),
+  latestRun: (scene) => http.get('/ai/runs/latest?scene=' + encodeURIComponent(scene || ''))
 }
 
 /**

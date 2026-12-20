@@ -2,7 +2,9 @@ package com.example.academic_risk_warning.controller;
 
 import com.example.academic_risk_warning.common.Result;
 import com.example.academic_risk_warning.config.AiProperties;
+import com.example.academic_risk_warning.security.LoginUser;
 import com.example.academic_risk_warning.security.RequireRole;
+import com.example.academic_risk_warning.security.UserContext;
 import com.example.academic_risk_warning.service.ai.AiRunService;
 import com.example.academic_risk_warning.service.ai.DifyClient;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.LinkedHashMap;
@@ -100,6 +103,14 @@ public class AiController {
 
     private static boolean blank(String s) {
         return s == null || s.isBlank();
+    }
+
+    /** 生成期间轮询：当前用户在该场景下的最新 ai_run 与步骤。 */
+    @GetMapping("/runs/latest")
+    public Result<Map<String, Object>> latestRun(@RequestParam String scene) {
+        LoginUser user = UserContext.require();
+        Long operatorId = user.getRefId() != null ? user.getRefId() : user.getAccountId();
+        return Result.ok(runService.latest(operatorId, scene));
     }
 
     @GetMapping("/usage")

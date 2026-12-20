@@ -872,6 +872,7 @@ public class GroupReportService {
      * 与 PDF 都从同一份快照渲染。</p>
      */
     public GroupReportVO generateStudentTermReport(CounselorStudentDetailVO d, Long operatorId) {
+        Long runId = runService.start("STUDENT_TERM", "STUDENT", d.getStudentId(), operatorId);
         List<CounselorStudentDetailVO.CourseRow> courses = d.getCourses() == null ? List.of() : d.getCourses();
         List<CounselorStudentDetailVO.InterventionRow> interventions = d.getInterventions() == null ? List.of() : d.getInterventions();
         int riskCount = 0, hardCount = 0, incomplete = 0, absent = 0, late = 0, leave = 0;
@@ -903,6 +904,9 @@ public class GroupReportService {
             }
         }
         String avg = scored == 0 ? "—" : total.divide(BigDecimal.valueOf(scored), 1, java.math.RoundingMode.HALF_UP).toPlainString();
+        runService.stepWithRole(runId, 1, "课程与成绩汇总", "DATA", "counselor-term",
+                "student=" + d.getStudentId(), "courses=" + courses.size() + ",risk=" + riskCount + ",hard=" + hardCount,
+                "PASS", null, 0L);
         Map<String, Object> fact = new LinkedHashMap<>();
         fact.put("studentId", d.getStudentId());
         fact.put("studentNo", d.getStudentNo());
@@ -958,9 +962,21 @@ public class GroupReportService {
             content.actions.add(termAction("REDO", "复核 " + ineffective + " 条无效干预并决定是否上报教务"));
         }
         content.actions.add(termAction("T7_REVIEW", "T+7 复评当前学期风险课程与缺课变化"));
+        runService.stepWithRole(runId, 2, "风险与考勤研判", "ANALYST", "counselor-term",
+                "risk=" + riskCount + ",hard=" + hardCount, "absent=" + absent + ",late=" + late + ",leave=" + leave,
+                "PASS", null, 0L);
+        runService.stepWithRole(runId, 3, "干预与动作汇总", "INTERVENTION", "counselor-term",
+                "interventions=" + interventions.size(), "effective=" + effective + ",ineffective=" + ineffective,
+                "PASS", null, 0L);
+        runService.stepWithRole(runId, 4, "数字对账", "CRITIC", "number-auditor",
+                "report-content", "checks=" + content.checks.size(), content.checks.stream().allMatch(NumberAuditor.Check::ok) ? "PASS" : "WARN",
+                null, 0L);
         String title = d.getStudentName() + " · 学生学期学情汇总报告（" + nz(d.getTermName()) + "）";
         Long id = persist("STUDENT_TERM", d.getStudentId(), null, null, null, null,
-                d.getTermId(), title, fact, content, "TEMPLATE", null, 0, operatorId);
+                d.getTermId(), title, fact, content, "TEMPLATE", runId, 0, operatorId);
+        runService.stepWithRole(runId, 5, "报告落库", "PERSIST", "ai-group-report",
+                "student-term", "report=" + id, "PASS", null, 0L);
+        runService.finish(runId, "SUCCESS", "TEMPLATE", 0, null);
         return detail(id);
     }
 

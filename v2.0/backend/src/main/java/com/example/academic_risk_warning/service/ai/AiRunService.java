@@ -150,6 +150,43 @@ public class AiRunService {
         return n == null ? 0 : n;
     }
 
+    /** 当前用户、指定场景的最新一次运行 + 已落库步骤（前端生成期间轮询） */
+    public java.util.Map<String, Object> latest(Long operatorId, String scene) {
+        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+        java.util.List<java.util.Map<String, Object>> runs = jdbc.queryForList(
+                "select id, scene, status, source, create_time, finish_time from ai_run "
+                        + "where operator_id = ? and scene = ? order by id desc limit 1", operatorId, scene);
+        out.put("runId", null);
+        out.put("status", null);
+        out.put("scene", scene);
+        out.put("steps", java.util.List.of());
+        if (runs.isEmpty()) {
+            return out;
+        }
+        java.util.Map<String, Object> run = runs.get(0);
+        long runId = ((Number) run.get("id")).longValue();
+        java.util.List<java.util.Map<String, Object>> steps = new java.util.ArrayList<>();
+        for (java.util.Map<String, Object> s : jdbc.queryForList(
+                "select step_no, name, step_role, tool_name, validation_status, duration_ms "
+                        + "from ai_run_step where run_id = ? order by step_no, id", runId)) {
+            java.util.Map<String, Object> item = new java.util.LinkedHashMap<>();
+            item.put("stepNo", s.get("step_no"));
+            item.put("name", s.get("name"));
+            item.put("role", s.get("step_role"));
+            item.put("tool", s.get("tool_name"));
+            item.put("status", s.get("validation_status"));
+            item.put("durationMs", s.get("duration_ms"));
+            steps.add(item);
+        }
+        out.put("runId", runId);
+        out.put("status", run.get("status"));
+        out.put("source", run.get("source"));
+        out.put("createTime", run.get("create_time"));
+        out.put("finishTime", run.get("finish_time"));
+        out.put("steps", steps);
+        return out;
+    }
+
     public boolean overLimit(Long operatorId, String scene) {
         return props.getDailyLimit() > 0 && todayCount(operatorId, scene) >= props.getDailyLimit();
     }

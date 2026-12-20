@@ -186,14 +186,14 @@
     </div>
 
     <GenerationOverlay :open="busy" :step="generationStep" title="正在生成群体学情报告"
-                       subtitle="汇总班级事实、生成研判结论并做数字对账" :agents="generationAgents"
+                       :subtitle="liveMessage || '汇总班级事实、生成研判结论并做数字对账'" :agents="generationAgents"
                        :messages="generationMessages" flow="体检 → 汇总 → 研判 → 生成 → 对账" />
   </ReportModalShell>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { groupReportApi } from '../api/ai'
+import { aiApi, groupReportApi } from '../api/ai'
 import ReportModalShell from './ReportModalShell.vue'
 import GenerationOverlay from './GenerationOverlay.vue'
 import StatePanel from './StatePanel.vue'
@@ -211,6 +211,7 @@ const emit = defineEmits(['close', 'openStudent'])
 const report = ref(null)
 const busy = ref(false)
 const generationStep = ref(0)
+const liveMessage = ref('')
 const error = ref('')
 const showChecks = ref(false)
 const generationAgents = [
@@ -421,19 +422,36 @@ async function generate() {
   if (!props.targetId || busy.value) return
   busy.value = true
   generationStep.value = 1
+  liveMessage.value = ''
   error.value = ''
-  const startedAt = Date.now()
-  const timer = setInterval(() => { if (generationStep.value < 6) generationStep.value++ }, 600)
+  let baseRunId = 0
+  try {
+    baseRunId = Number((await aiApi.latestRun('GROUP_REPORT'))?.runId || 0)
+  } catch (e) {
+    baseRunId = 0
+  }
+  const timer = setInterval(async () => {
+    try {
+      const p = await aiApi.latestRun('GROUP_REPORT')
+      if (p?.runId && Number(p.runId) > baseRunId) {
+        const steps = p.steps || []
+        const maxStep = Math.max(0, ...steps.map(s => Number(s.stepNo || 0)))
+        if (maxStep > 0) generationStep.value = Math.min(6, maxStep)
+        if (steps.length) liveMessage.value = `真实步骤：${steps[steps.length - 1].name || ''}`
+      }
+    } catch (e) {
+      // 轮询失败不阻塞报告生成；下一步继续重试
+    }
+  }, 400)
   try {
     report.value = await groupReportApi.generate(props.scope, props.targetId)
-    const remain = Math.max(0, 3200 - (Date.now() - startedAt))
-    if (remain) await new Promise(r => setTimeout(r, remain))
     generationStep.value = 6
+    liveMessage.value = '报告已落库，正在加载预览'
   } catch (e) {
     error.value = e?.message || '生成失败'
   } finally {
     clearInterval(timer)
-    setTimeout(() => { busy.value = false; generationStep.value = 0 }, 500)
+    setTimeout(() => { busy.value = false; generationStep.value = 0; liveMessage.value = '' }, 500)
   }
 }
 
