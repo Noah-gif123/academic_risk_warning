@@ -13,7 +13,7 @@
 
     <p v-if="error" class="text-xs text-red-600">{{ error }}</p>
 
-    <div v-if="data" class="grid grid-cols-2 md:grid-cols-5 gap-3">
+    <div v-if="data" class="grid gap-3" :class="compact ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 md:grid-cols-5'">
       <div v-for="t in tiles" :key="t.key" class="rounded-lg bg-slate-50 p-3">
         <p class="text-xs text-slate-400">{{ t.label }}</p>
         <p class="text-lg font-semibold mt-0.5" :class="t.color">{{ t.value }}</p>
@@ -25,7 +25,7 @@
       <p class="text-sm text-slate-700 leading-relaxed">{{ data.conclusion }}</p>
     </div>
 
-    <table v-if="data?.byLevel?.length" class="w-full text-xs">
+    <table v-if="!compact && data?.byLevel?.length" class="w-full text-xs">
       <thead class="text-slate-500 border-b border-slate-200">
         <tr>
           <th class="text-left py-1.5">等级</th>
@@ -50,7 +50,7 @@
       </tbody>
     </table>
 
-    <p class="text-[11px] text-slate-400">
+    <p v-if="!compact" class="text-[11px] text-slate-400">
       口径：覆盖率＝有干预记录的预警 ÷ 预警总数；有效率＝回访结论「有效」÷ 已完成回访；响应时长＝预警创建到首次干预；
       复发＝干预后同一门课又产生新预警。数字均由数据库聚合，可逐项复算。
     </p>
@@ -62,7 +62,8 @@ import { computed, onMounted, ref } from 'vue'
 import { interventionMetricsApi } from '../api/ai'
 
 const props = defineProps({
-  role: { type: String, default: 'admin' }
+  role: { type: String, default: 'admin' },
+  compact: { type: Boolean, default: false }
 })
 
 const data = ref(null)
@@ -72,13 +73,14 @@ const error = ref('')
 const tiles = computed(() => {
   const d = data.value
   if (!d) return []
-  return [
+  const all = [
     { key: 'coverage', label: '干预覆盖率', value: (d.coverageRate ?? 0) + '%', color: 'text-slate-800', hint: `${d.coveredAlerts}/${d.totalAlerts} 条预警有人介入` },
     { key: 'effective', label: '回访有效率', value: (d.effectiveRate ?? 0) + '%', color: d.effectiveRate >= 60 ? 'text-emerald-600' : 'text-amber-600', hint: `有效 ${d.effectiveCount} / 回访 ${d.followed}` },
     { key: 'response', label: '平均响应', value: d.avgResponseHours == null ? '—' : d.avgResponseHours + ' h', color: 'text-slate-800', hint: '预警创建 → 首次干预' },
     { key: 'pending', label: '待回访', value: d.pendingCount ?? 0, color: d.pendingCount > 0 ? 'text-amber-600' : 'text-slate-800', hint: '督促教务处与辅导员回访' },
     { key: 'recurrence', label: '复发', value: (d.recurrenceRate ?? 0) + '%', color: d.recurrenceCount > 0 ? 'text-red-600' : 'text-slate-800', hint: `干预后又新增 ${d.recurrenceCount} 条` }
   ]
+  return props.compact ? all.slice(0, 3) : all
 })
 
 async function load() {

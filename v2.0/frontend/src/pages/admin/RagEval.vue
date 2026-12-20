@@ -72,12 +72,15 @@
         <span v-if="data.HYBRID.note" class="text-amber-600"> · {{ data.HYBRID.note }}</span>
       </div>
     </div>
+
+    <AiRuntimeCard />
   </div>
 </template>
 
 <script setup>
 import { onMounted, ref } from 'vue'
 import { ragEvalApi } from '../../api/ai'
+import AiRuntimeCard from '../../components/AiRuntimeCard.vue'
 
 const modes = [
   { key: 'FULLTEXT', label: '全文检索' },
