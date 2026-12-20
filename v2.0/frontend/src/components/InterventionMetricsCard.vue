@@ -13,7 +13,13 @@
 
     <p v-if="error" class="text-xs text-red-600">{{ error }}</p>
 
-    <div v-if="data" class="grid grid-cols-2 md:grid-cols-5 gap-3">
+    <div v-if="data && data.totalAlerts > 0 && (data.interventions || 0) === 0"
+         class="rounded-lg bg-amber-50/60 px-3 py-2 text-xs text-amber-700">
+      该学期共有 {{ data.totalAlerts }} 条预警，暂无干预记录。
+    </div>
+
+    <div v-if="data && !(data.totalAlerts > 0 && (data.interventions || 0) === 0)"
+         class="grid grid-cols-2 md:grid-cols-5 gap-3">
       <div v-for="t in tiles" :key="t.key" class="rounded-lg bg-slate-50 p-3">
         <p class="text-xs text-slate-400">{{ t.label }}</p>
         <p class="text-lg font-semibold mt-0.5" :class="t.color">{{ t.value }}</p>
@@ -21,7 +27,8 @@
       </div>
     </div>
 
-    <div v-if="data" class="rounded-lg bg-brand-50/60 px-3 py-2">
+    <div v-if="data && !(data.totalAlerts > 0 && (data.interventions || 0) === 0)"
+         class="rounded-lg bg-brand-50/60 px-3 py-2">
       <p class="text-sm text-slate-700 leading-relaxed">{{ data.conclusion }}</p>
     </div>
 
@@ -58,12 +65,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { interventionMetricsApi } from '../api/ai'
 
 const props = defineProps({
   role: { type: String, default: 'admin' },
-  compact: { type: Boolean, default: false }
+  compact: { type: Boolean, default: false },
+  termId: { type: [String, Number], default: null }
 })
 
 const data = ref(null)
@@ -87,7 +95,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    data.value = await interventionMetricsApi.get(props.role)
+    data.value = await interventionMetricsApi.get(props.role, props.termId || undefined)
   } catch (e) {
     error.value = e?.message || '加载失败'
   } finally {
@@ -96,4 +104,5 @@ async function load() {
 }
 
 onMounted(load)
+watch(() => props.termId, load)
 </script>

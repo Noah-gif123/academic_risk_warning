@@ -139,7 +139,7 @@
       </div>
     </section>
 
-    <InterventionMetricsCard role="admin" compact />
+    <InterventionMetricsCard role="admin" compact :term-id="termId" />
   </div>
 </template>
 

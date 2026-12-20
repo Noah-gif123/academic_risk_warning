@@ -52,7 +52,7 @@ public class InterventionMetricsService {
             List<String> cnames = jdbc.queryForList("select counselor_name from counselor where id = ?", String.class, counselorId);
             vo.setScopeText((cnames.isEmpty() ? "辅导员" : cnames.get(0) + " 辅导员") + "名下行政班");
         } else {
-            vo.setScopeText("全校（当前学期）");
+            vo.setScopeText(termId == null ? "全校（当前学期）" : "全校（所选学期）");
         }
 
         String alertWhere = " where ar.is_void = 0 and (? is null or ar.term_id = ?) " + scopeFilter;
