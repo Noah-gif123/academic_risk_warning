@@ -2,6 +2,7 @@ package com.example.academic_risk_warning.service;
 
 import com.example.academic_risk_warning.common.BizException;
 import com.example.academic_risk_warning.entity.Admin;
+import com.example.academic_risk_warning.entity.AlertRecord;
 import com.example.academic_risk_warning.entity.AttendanceArchive;
 import com.example.academic_risk_warning.entity.AuditLog;
 import com.example.academic_risk_warning.entity.Course;
@@ -13,6 +14,7 @@ import com.example.academic_risk_warning.entity.ImportBatch;
 import com.example.academic_risk_warning.entity.TeachingClass;
 import com.example.academic_risk_warning.entity.Term;
 import com.example.academic_risk_warning.mapper.AdminMapper;
+import com.example.academic_risk_warning.mapper.AlertRecordMapper;
 import com.example.academic_risk_warning.mapper.AttendanceArchiveMapper;
 import com.example.academic_risk_warning.mapper.AuditLogMapper;
 import com.example.academic_risk_warning.mapper.CourseJoinRequestMapper;
@@ -63,6 +65,7 @@ public class AdminPortalService {
     private final CourseJoinRequestMapper joinMapper;
     private final ImportBatchMapper importBatchMapper;
     private final AuditLogMapper auditLogMapper;
+    private final AlertRecordMapper alertRecordMapper;
     private final AdminMapper adminMapper;
     private final AttendanceService attendanceService;
     private final AuditService auditService;
@@ -106,7 +109,58 @@ public class AdminPortalService {
         long low = attendanceService.coverage(useTerm).stream()
                 .filter(c -> Boolean.TRUE.equals(c.getLowCoverage())).count();
         v.setLowCoverageCount((int) low);
+        fillAlertTrend(v, useTerm);
         return v;
+    }
+
+    /** 近 7 天新增/关闭预警：固定演示快照的最后 7 天，避免按系统当前日期统计出全 0。 */
+    private void fillAlertTrend(AdminDashboardVO v, Long termId) {
+        List<AlertRecord> alerts = alertRecordMapper.selectList(Wrappers.<AlertRecord>lambdaQuery()
+                .eq(termId != null, AlertRecord::getTermId, termId)
+                .eq(AlertRecord::getIsVoid, 0));
+        LocalDate end = null;
+        for (AlertRecord a : alerts) {
+            LocalDate created = a.getCreateTime() == null ? null : a.getCreateTime().toLocalDate();
+            LocalDate closed = a.getCloseTime() == null ? null : a.getCloseTime().toLocalDate();
+            if (created != null && (end == null || created.isAfter(end))) {
+                end = created;
+            }
+            if (closed != null && (end == null || closed.isAfter(end))) {
+                end = closed;
+            }
+        }
+        if (end == null) {
+            return;
+        }
+        LocalDate start = end.minusDays(6);
+        Map<LocalDate, int[]> counts = new LinkedHashMap<>();
+        for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
+            counts.put(d, new int[2]);
+        }
+        for (AlertRecord a : alerts) {
+            if (a.getCreateTime() != null) {
+                int[] c = counts.get(a.getCreateTime().toLocalDate());
+                if (c != null) {
+                    c[0]++;
+                }
+            }
+            if (a.getCloseTime() != null) {
+                int[] c = counts.get(a.getCloseTime().toLocalDate());
+                if (c != null) {
+                    c[1]++;
+                }
+            }
+        }
+        List<Map<String, Object>> points = new ArrayList<>();
+        for (Map.Entry<LocalDate, int[]> e : counts.entrySet()) {
+            Map<String, Object> p = new LinkedHashMap<>();
+            p.put("date", e.getKey().toString());
+            p.put("newCount", e.getValue()[0]);
+            p.put("closedCount", e.getValue()[1]);
+            points.add(p);
+        }
+        v.setAlertTrend(points);
+        v.setAlertTrendEnd(end.toString());
     }
 
     // ============================================================ 导入批次

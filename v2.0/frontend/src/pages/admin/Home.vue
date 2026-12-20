@@ -82,6 +82,33 @@
       </div>
     </section>
 
+    <section class="card p-5">
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h2 class="text-sm font-semibold text-[#17324b]">近 7 天预警趋势</h2>
+          <p class="text-[11px] text-slate-400 mt-1">演示数据快照最后 7 天；新增 / 关闭预警{{ trendRange ? ' · ' + trendRange : '' }}</p>
+        </div>
+        <span class="text-[11px] text-slate-400">{{ alertTrendEnd ? '截至 ' + alertTrendEnd : '' }}</span>
+      </div>
+      <div v-if="!alertTrend.length" class="text-sm text-slate-400 mt-4">该学期暂无预警数据</div>
+      <div v-else class="mt-4">
+        <div class="flex items-end gap-3 h-28">
+          <div v-for="p in alertTrend" :key="p.date" class="flex-1 h-full flex items-end justify-center gap-1">
+            <div class="w-2.5 rounded-t bg-red-400" :style="{ height: barPct(p.newCount) }" :title="'新增 ' + (p.newCount || 0)"></div>
+            <div class="w-2.5 rounded-t bg-emerald-400" :style="{ height: barPct(p.closedCount) }" :title="'关闭 ' + (p.closedCount || 0)"></div>
+          </div>
+        </div>
+        <div class="flex gap-3 mt-1">
+          <div v-for="p in alertTrend" :key="p.date" class="flex-1 text-center text-[10px] text-slate-400">{{ p.date.slice(5) }}</div>
+        </div>
+        <div class="flex items-center gap-4 mt-2 text-[11px] text-slate-400">
+          <span><span class="inline-block w-2 h-2 rounded bg-red-400 mr-1"></span>新增预警</span>
+          <span><span class="inline-block w-2 h-2 rounded bg-emerald-400 mr-1"></span>关闭预警</span>
+          <span class="ml-auto">峰值 {{ alertPeak }} 条</span>
+        </div>
+      </div>
+    </section>
+
     <section v-if="pendingCount" class="card border-amber-200 bg-amber-50/60 p-4">
       <div class="flex items-center justify-between gap-3 flex-wrap">
         <div>
@@ -158,6 +185,20 @@ const stats = computed(() => [
   { label: '在册学生', value: d.value.studentCount ?? 0, hint: '全部在读' },
   { label: '任课教师', value: d.value.teacherCount ?? 0, hint: '在任教师' }
 ])
+
+const alertTrend = computed(() => d.value.alertTrend || [])
+const alertTrendEnd = computed(() => d.value.alertTrendEnd || '')
+const alertPeak = computed(() => Math.max(0, ...alertTrend.value.flatMap((p) => [p.newCount || 0, p.closedCount || 0])))
+const alertScale = computed(() => Math.max(1, alertPeak.value))
+const trendRange = computed(() => {
+  if (!alertTrend.value.length) return ''
+  return alertTrend.value[0].date.slice(5) + ' ~ ' + alertTrend.value[alertTrend.value.length - 1].date.slice(5)
+})
+const barPct = (v) => {
+  const n = Number(v || 0)
+  if (n <= 0) return '0%'
+  return Math.max(2, n / alertScale.value * 100) + '%'
+}
 
 const riskTotal = computed(() => Number(risk.value.total || 0))
 const riskReady = computed(() => riskTotal.value > 0)

@@ -2,6 +2,10 @@ package com.example.academic_risk_warning.vo;
 
 import lombok.Data;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 /** 教务工作台概览 */
 @Data
 public class AdminDashboardVO {
@@ -22,4 +26,8 @@ public class AdminDashboardVO {
     private Integer importBatchCount;
     /** 今日审计条数 */
     private Integer auditTodayCount;
+    /** 近 7 天预警趋势（以快照最后一天为终点） */
+    private List<Map<String, Object>> alertTrend = new ArrayList<>();
+    /** 趋势数据最后一天（yyyy-MM-dd） */
+    private String alertTrendEnd;
 }
