@@ -15,7 +15,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -40,17 +43,26 @@ public class TokenStore {
 
     /** token → 用户（命中不必查库；注销/过期时移除） */
     private final Map<String, LoginUser> cache = new ConcurrentHashMap<>();
+    private final Map<String, LocalDateTime> cacheExpiry = new ConcurrentHashMap<>();
+    private final Map<Long, String> accountTokens = new ConcurrentHashMap<>();
 
     public String issue(LoginUser user) {
         String token = UUID.randomUUID().toString().replace("-", "");
         LocalDateTime expireAt = LocalDateTime.now().plusHours(expireHours);
         SysAccount account = accountMapper.selectById(user.getAccountId());
+        // 单点登录：同一账号的新 token 生效时，旧 token 从内存缓存中也必须立刻失效
+        String previous = accountTokens.put(user.getAccountId(), token);
+        if (previous != null) {
+            cache.remove(previous);
+            cacheExpiry.remove(previous);
+        }
         if (account != null) {
-            account.setToken(token);
+            account.setToken(hash(token));
             account.setTokenExpireTime(expireAt);
             accountMapper.updateById(account);
         }
         cache.put(token, user);
+        cacheExpiry.put(token, expireAt);
         return token;
     }
 
@@ -60,14 +72,29 @@ public class TokenStore {
         }
         LoginUser cached = cache.get(token);
         if (cached != null) {
+            LocalDateTime exp = cacheExpiry.get(token);
+            if (exp != null && exp.isBefore(LocalDateTime.now())) {
+                cache.remove(token);
+                cacheExpiry.remove(token);
+                accountTokens.remove(cached.getAccountId(), token);
+                return null;
+            }
             return cached;
         }
         SysAccount account = accountMapper.selectOne(Wrappers.<SysAccount>lambdaQuery()
-                .eq(SysAccount::getToken, token).last("limit 1"));
+                .eq(SysAccount::getToken, hash(token)).last("limit 1"));
         if (account == null) {
             return null;
         }
         if (account.getTokenExpireTime() != null && account.getTokenExpireTime().isBefore(LocalDateTime.now())) {
+            // 过期令牌顺手清掉库里的哈希与内存缓存，避免长期堆积
+            accountMapper.update(null, Wrappers.<SysAccount>lambdaUpdate()
+                    .set(SysAccount::getToken, null)
+                    .set(SysAccount::getTokenExpireTime, null)
+                    .eq(SysAccount::getId, account.getId()));
+            cache.remove(token);
+            cacheExpiry.remove(token);
+            accountTokens.remove(account.getId(), token);
             return null;
         }
         if (!"ACTIVE".equals(account.getStatus())) {
@@ -81,6 +108,8 @@ public class TokenStore {
                 .refId(resolveRefId(account))
                 .build();
         cache.put(token, user);
+        cacheExpiry.put(token, account.getTokenExpireTime());
+        accountTokens.put(account.getId(), token);
         return user;
     }
 
@@ -89,14 +118,27 @@ public class TokenStore {
             return;
         }
         cache.remove(token);
+        cacheExpiry.remove(token);
         SysAccount account = accountMapper.selectOne(Wrappers.<SysAccount>lambdaQuery()
-                .eq(SysAccount::getToken, token).last("limit 1"));
+                .eq(SysAccount::getToken, hash(token)).last("limit 1"));
         if (account != null) {
+            accountTokens.remove(account.getId(), token);
             // updateById 会跳过 null 字段，这里用 UpdateWrapper 显式置空
             accountMapper.update(null, Wrappers.<SysAccount>lambdaUpdate()
                     .set(SysAccount::getToken, null)
                     .set(SysAccount::getTokenExpireTime, null)
                     .eq(SysAccount::getId, account.getId()));
+        }
+    }
+
+    /** 库里只存 SHA-256 哈希；原始 token 只返回给浏览器。 */
+    private static String hash(String token) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (Exception e) {
+            throw new IllegalStateException("SHA-256 不可用", e);
         }
     }
 

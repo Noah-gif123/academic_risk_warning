@@ -403,6 +403,33 @@ public class CounselorPortalService {
         return out;
     }
 
+    public com.example.academic_risk_warning.vo.CounselorStudentPageVO studentsPage(
+            Long counselorId, Long adminClassId, Long termId, Boolean onlyRisky, Integer page, Integer size) {
+        int pageNo = page == null || page < 1 ? 1 : page;
+        int pageSize = size == null || size < 1 ? 20 : Math.min(size, 100);
+        List<CounselorStudentVO> all = students(counselorId, adminClassId, termId);
+        if (Boolean.TRUE.equals(onlyRisky)) {
+            all = all.stream()
+                    .filter(s -> s.getRiskCourseCount() != null && s.getRiskCourseCount() > 0)
+                    .toList();
+        }
+        int total = all.size();
+        int pages = total == 0 ? 1 : (total + pageSize - 1) / pageSize;
+        if (pageNo > pages) {
+            pageNo = pages;
+        }
+        int from = Math.min(total, (pageNo - 1) * pageSize);
+        int to = Math.min(total, from + pageSize);
+        com.example.academic_risk_warning.vo.CounselorStudentPageVO vo =
+                new com.example.academic_risk_warning.vo.CounselorStudentPageVO();
+        vo.setItems(new ArrayList<>(all.subList(from, to)));
+        vo.setTotal(total);
+        vo.setPage(pageNo);
+        vo.setSize(pageSize);
+        vo.setPages(pages);
+        return vo;
+    }
+
     public List<CounselorStudentVO> students(Long counselorId, Long adminClassId, Long termId) {
         Counselor c = me(counselorId);
         Term term = termOf(termId);

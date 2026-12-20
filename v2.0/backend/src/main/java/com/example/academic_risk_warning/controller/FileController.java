@@ -8,6 +8,7 @@ import com.example.academic_risk_warning.security.RequireRole;
 import com.example.academic_risk_warning.security.UserContext;
 import com.example.academic_risk_warning.service.ResourceFileService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -32,6 +33,7 @@ public class FileController {
     private final ResourceFileMapper resourceMapper;
     private final ResourceFileService resourceFileService;
     private final com.example.academic_risk_warning.mapper.TeachingClassMapper classMapper;
+    private final JdbcTemplate jdbc;
 
     @GetMapping("/{id}")
     public ResponseEntity<Resource> download(@PathVariable Long id) {
@@ -50,11 +52,23 @@ public class FileController {
                             .eq(com.example.academic_risk_warning.entity.TeachingClass::getOfferingId, f.getOfferingId())
                             .eq(com.example.academic_risk_warning.entity.TeachingClass::getTeacherId, user.getRefId())) > 0;
         }
-        if (!owner && !sameOffering && !"ADMIN".equals(user.getRole())) {
-            // 学生 / 辅导员：只允许取本教学班的文件
-            if (f.getTeachingClassId() == null) {
-                throw new BizException("无权下载该文件");
-            }
+        boolean allowed = owner || sameOffering || "ADMIN".equals(user.getRole());
+        if (!allowed && "STUDENT".equals(user.getRole()) && f.getTeachingClassId() != null) {
+            Integer n = jdbc.queryForObject(
+                    "select count(*) from enrollment where student_id=? and teaching_class_id=?",
+                    Integer.class, user.getRefId(), f.getTeachingClassId());
+            allowed = n != null && n > 0;
+        }
+        if (!allowed && "COUNSELOR".equals(user.getRole()) && f.getTeachingClassId() != null) {
+            Integer n = jdbc.queryForObject("""
+                    select count(*) from counselor_class cc
+                    join teaching_class_admin_class tca on tca.admin_class_id = cc.admin_class_id
+                    where cc.counselor_id = ? and tca.teaching_class_id = ?
+                    """, Integer.class, user.getRefId(), f.getTeachingClassId());
+            allowed = n != null && n > 0;
+        }
+        if (!allowed) {
+            throw new BizException(403, "无权下载该文件");
         }
         Resource body = new FileSystemResource(resourceFileService.resolve(f));
         String name = f.getFileName() == null ? "file" : f.getFileName();

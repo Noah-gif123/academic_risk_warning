@@ -12,6 +12,15 @@ export const counselorApi = {
     const s = q.toString()
     return http.get('/counselor/students' + (s ? '?' + s : ''))
   },
+  studentsPage: (params = {}) => {
+    const q = new URLSearchParams()
+    if (params.adminClassId) q.set('adminClassId', params.adminClassId)
+    if (params.termId) q.set('termId', params.termId)
+    if (params.onlyRisky) q.set('onlyRisky', 'true')
+    q.set('page', params.page || 1)
+    q.set('size', params.size || 20)
+    return http.get('/counselor/students/page?' + q.toString())
+  },
   // termId 可选：不传=当前学期（与学生端「我的课程」同口径）；传 4/5/8 可查历史与合成学期
   studentDetail: (studentId, termId) => http.get(`/counselor/students/${studentId}` + (termId ? `?termId=${termId}` : '')),
   termReportLatest: (studentId) => http.get(`/counselor/reports/students/${studentId}/term-report/latest`),

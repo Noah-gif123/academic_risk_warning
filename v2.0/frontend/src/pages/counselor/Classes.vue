@@ -34,15 +34,15 @@
       </div>
     </div>
 
-    <div class="card p-4" v-if="students.length">
+    <div class="card p-4" v-if="studentTotal || onlyRisky">
       <div class="flex items-center justify-between mb-3">
         <h2 class="font-medium text-slate-700">
-          学生名单（{{ students.length }}）
+          学生名单（{{ studentTotal }}）
           <span class="text-xs text-slate-400 font-normal">当前班：{{ currentClassName || '全部班级' }}</span>
         </h2>
         <div class="flex items-center gap-3">
           <label class="flex items-center gap-1 text-sm text-slate-600">
-            <input type="checkbox" v-model="onlyRisky" /> 只看有风险的
+            <input type="checkbox" v-model="onlyRisky" @change="onRiskyChange" /> 只看有风险的
           </label>
           <!-- 不设 disabled：未选班时点一下给出明确提示，避免"点了没反应" -->
           <button class="btn-ghost text-sm" @click="openReport">班级报告</button>
@@ -77,6 +77,13 @@
         </tbody>
       </table>
       </div>
+      <div class="flex items-center justify-between mt-3 text-xs text-slate-500">
+        <span>共 {{ studentTotal }} 条，第 {{ studentPage }} / {{ studentPages }} 页</span>
+        <div class="flex gap-2">
+          <button class="btn-ghost text-xs" :disabled="studentPage <= 1" @click="gotoStudent(studentPage - 1)">上一页</button>
+          <button class="btn-ghost text-xs" :disabled="studentPage >= studentPages" @click="gotoStudent(studentPage + 1)">下一页</button>
+        </div>
+      </div>
     </div>
 
     <GroupReportModal
@@ -106,6 +113,10 @@ import CounselorInterventionModal from '../../components/CounselorInterventionMo
 const route = useRoute()
 const classes = ref([])
 const students = ref([])
+const studentPage = ref(1)
+const studentSize = 20
+const studentTotal = ref(0)
+const studentPages = ref(1)
 const adminClassId = ref(Number(route.query.adminClassId || 0))
 const onlyRisky = ref(false)
 const studentReportOpen = ref(false)
@@ -185,6 +196,19 @@ function alertClass(level) {
   }[level]
 }
 
+async function loadStudents() {
+  const r = await counselorApi.studentsPage({
+    adminClassId: adminClassId.value || undefined,
+    onlyRisky: onlyRisky.value,
+    page: studentPage.value,
+    size: studentSize
+  })
+  students.value = r.items || []
+  studentTotal.value = r.total || 0
+  studentPages.value = r.pages || 1
+  studentPage.value = r.page || 1
+}
+
 async function load() {
   const o = await counselorApi.overview()
   classes.value = o.classes || []
@@ -193,7 +217,17 @@ async function load() {
   if (!adminClassId.value && classes.value.length) {
     adminClassId.value = classes.value[0].adminClassId
   }
-  students.value = await counselorApi.students({ adminClassId: adminClassId.value || undefined })
+  await loadStudents()
+}
+
+function onRiskyChange() {
+  studentPage.value = 1
+  loadStudents().catch((e) => toast(e.message, false))
+}
+
+function gotoStudent(p) {
+  studentPage.value = p
+  loadStudents().catch((e) => toast(e.message, false))
 }
 
 const currentClassName = computed(() => {
@@ -202,6 +236,7 @@ const currentClassName = computed(() => {
 })
 async function pick(id) {
   adminClassId.value = id
+  studentPage.value = 1
   await load()
 }
 

@@ -3,7 +3,7 @@
     <header class="flex items-end justify-between flex-wrap gap-3">
       <div>
         <h1>我的学习计划</h1>
-        <p class="text-xs text-slate-500 mt-2">基于课程学情报告、风险变化与课程知识库生成；按周更新，可导出 PDF。</p>
+        <p class="text-xs text-slate-500 mt-2">基于课程学情报告、风险与考勤在本地规则计算；不调用模型，按周更新，可导出 PDF。</p>
       </div>
       <div class="flex items-center gap-2 print:hidden">
         <button class="btn-primary text-sm" @click="showFull = true">查看完整计划 / PDF</button>
@@ -14,8 +14,8 @@
 
     <section class="card p-5">
       <div class="flex items-center justify-between flex-wrap gap-3">
-        <div><h2>AI 学习规划工作台</h2><p class="text-[11px] text-slate-400 mt-1">学情体检 → 数据分析 → 课程研判 → 计划生成 → 质量校验</p></div>
-        <button class="btn-primary text-sm" :disabled="generating" @click="startGenerate">{{ generating ? '生成中…' : '生成学习计划 →' }}</button>
+        <div><h2>学习计划工作台</h2><p class="text-[11px] text-slate-400 mt-1">本地规则：课程与风险汇总 → 优先级/时长 → 计划与检查点</p></div>
+        <button class="btn-primary text-sm" :disabled="loading" @click="recalculate">{{ loading ? '刷新中…' : '重新计算计划' }}</button>
       </div>
       <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 mt-4">
         <div v-for="s in agentStages" :key="s.name" class="rounded-xl border border-[#e6edf5] bg-[#fbfdff] px-3 py-3 text-center">
@@ -156,9 +156,6 @@
         <div><h3 class="text-[15px] font-bold text-[#17324b]">六、执行说明</h3><p class="text-xs text-slate-500 leading-6 mt-2">本周总时长 {{ totalHours }}h；优先级按风险分、缺课超限、期末需考、作业完成率、近期截止和薄弱题组综合计算。数据来自课程报告 fact、作业提交与课程配置，不使用固定文案。</p></div>
       </div>
     </ReportModalShell>
-    <GenerationOverlay :open="generating" :step="generationStep" title="正在生成学习计划"
-                       subtitle="基于当前学情与风险生成个性化计划" :agents="generationAgents"
-                       :messages="generationMessages" flow="体检 → 分析 → 研判 → 计划 → 校验" />
   </div>
 </template>
 
@@ -167,7 +164,6 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { studentWarningApi } from '../../api/alert'
 import { reportApi } from '../../api/ai'
 import ReportModalShell from '../../components/ReportModalShell.vue'
-import GenerationOverlay from '../../components/GenerationOverlay.vue'
 import { riskLevelBadge, riskLevelLabel } from '../../labels'
 
 const loading = ref(false)
@@ -177,24 +173,6 @@ const courses = ref([])
 const reportFacts = ref({})
 const advice = ref([])
 const showFull = ref(false)
-const generating = ref(false)
-const generationStep = ref(0)
-const generationAgents = [
-  { icon: '🩺', name: '学情体检' },
-  { icon: '📊', name: '数据分析' },
-  { icon: '🧭', name: '学情研判' },
-  { icon: '🗓️', name: '计划生成' },
-  { icon: '✅', name: '质量校验' },
-  { icon: '📄', name: '报告导出' }
-]
-const generationMessages = [
-  '正在读取课程与风险数据…',
-  '正在分析课程优先级与时长…',
-  '正在生成本周重点与阶段计划…',
-  '正在匹配检查点与学习建议…',
-  '正在校验计划是否可执行…',
-  '计划已生成，正在准备完整计划…'
-]
 
 const riskCourses = computed(() => courses.value.filter((c) => c.level !== 'GREEN'))
 const planCourses = computed(() => {
@@ -242,16 +220,9 @@ const agentStages = computed(() => [
   { name: '报告导出', status: showFull.value ? '可导出' : '待预览', ok: showFull.value, icon: '📄' }
 ])
 
-async function startGenerate() {
-  if (generating.value) return
-  generating.value = true
-  generationStep.value = 1
-  const started = Date.now()
-  const timer = setInterval(() => { if (generationStep.value < 6) generationStep.value++ }, 600)
-  await new Promise(r => setTimeout(r, Math.max(0, 3200 - (Date.now() - started))))
-  clearInterval(timer)
-  generationStep.value = 6
-  generating.value = false
+async function recalculate() {
+  if (loading.value) return
+  await load()
   showFull.value = true
 }
 

@@ -60,6 +60,16 @@ public class CounselorPortalController {
         return Result.ok(counselorService.students(me(), adminClassId, termId));
     }
 
+    @GetMapping("/students/page")
+    public Result<com.example.academic_risk_warning.vo.CounselorStudentPageVO> studentsPage(
+            @RequestParam(required = false) Long adminClassId,
+            @RequestParam(required = false) Long termId,
+            @RequestParam(required = false) Boolean onlyRisky,
+            @RequestParam(required = false, defaultValue = "1") Integer page,
+            @RequestParam(required = false, defaultValue = "20") Integer size) {
+        return Result.ok(counselorService.studentsPage(me(), adminClassId, termId, onlyRisky, page, size));
+    }
+
     @GetMapping("/students/{studentId}")
     public Result<CounselorStudentDetailVO> detail(@PathVariable Long studentId,
                                                    @RequestParam(required = false) Long termId) {

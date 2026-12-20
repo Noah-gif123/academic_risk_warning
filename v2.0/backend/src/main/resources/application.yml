@@ -51,6 +51,9 @@ app:
     captcha-enabled: true
     # 验证码调试接口（默认关闭，仅本机联调时临时打开）
     captcha-debug: false
+  cors:
+    # 允许跨域的前端来源；生产环境按实际域名用 CORS_ALLOWED_ORIGINS 覆盖
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174}
   alert:
     # 通知总开关：批量重算（换口径/重建数据）时设 false，预警记录照常生成但不外发消息
     notify-enabled: ${ALERT_NOTIFY_ENABLED:true}

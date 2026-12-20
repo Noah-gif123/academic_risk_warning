@@ -538,6 +538,7 @@ academic_risk_warning/
 |---|---|
 | [v3.0/START_HERE.md](v3.0/START_HERE.md) | 赛前最短启动与验收路径 |
 | [v3.0/docs/openapi.yaml](v3.0/docs/openapi.yaml) | 核心接口契约 |
+| [v3.0/docs/security-audit-2026-12-20.md](v3.0/docs/security-audit-2026-12-20.md) | 安全审计与加固记录 |
 | [v3.0/tool/verify_p1.ps1](v3.0/tool/verify_p1.ps1) | P1 集成验收 |
 | [v2.0/ai/rag-eval.md](v2.0/ai/rag-eval.md) | RAG 架构与评测 |
 | [v3.0/evidence/P3.md](v3.0/evidence/P3.md) | Dify Diagnostician 证据 |

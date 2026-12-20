@@ -61,8 +61,10 @@ public class AuthService {
                 .build();
         String token = tokenStore.issue(user);
 
-        account.setLastLoginTime(LocalDateTime.now());
-        accountMapper.updateById(account);
+        // 只更新最后登录时间，不能 updateById(account)：会把 issue() 新写入的 token 哈希覆盖回旧值
+        accountMapper.update(null, Wrappers.<SysAccount>lambdaUpdate()
+                .set(SysAccount::getLastLoginTime, LocalDateTime.now())
+                .eq(SysAccount::getId, account.getId()));
 
         return LoginVO.builder()
                 .token(token)

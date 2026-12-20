@@ -104,7 +104,11 @@ public class ResourceFileService {
 
     /** 读取文件本体（下载 / 预览） */
     public Path resolve(ResourceFile f) {
-        Path p = root().resolve(f.getFilePath());
+        Path base = root();
+        Path p = base.resolve(f.getFilePath()).normalize();
+        if (!p.startsWith(base)) {
+            throw new BizException("非法文件路径");
+        }
         if (!Files.exists(p)) {
             throw new BizException("文件不存在或已被清理");
         }
