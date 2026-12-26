@@ -1,6 +1,10 @@
 # 基于 RAG 与多智能体的学情预警与个性化学习管理系统
 
+**项目名称：学情预警与个性化学习管理系统**（GitHub 仓库名：`academic_risk_warning`）
+
 面向高校课程过程性学情的预警、研判与干预系统。
+
+> 国赛新增证据：30 个教学班 A/B/C 三臂对照中，数字不可追溯率分别为 A 无事实包 **76.04%**、B 有事实无对账 **7.50%**、C 本系统 **0.00%**；C 臂 30 份 LLM 报告数字对账 **180/180**。详见 [AI 可信度实验记录](v3.0/docs/experiments/ai-credibility-eval-2026-12-20.md)。
 
 系统按「**数据来源 → 风险判定 → 处置闭环**」组织业务，覆盖学生、教师、辅导员、教务四端；大模型负责在结构化事实之上生成可追溯的学情报告与解释，RAG 负责课程资料依据，规则引擎负责数字与等级判定。
 
@@ -325,7 +329,7 @@ node v3.0/tool/verify_p1.mjs
 预期：
 
 ```text
-PASS=14 FAIL=0
+PASS=18 FAIL=0
 ```
 
 验收完成后把 `CAPTCHA_DEBUG` 改回 `false`。
@@ -541,7 +545,7 @@ academic_risk_warning/
 | [v3.0/docs/security-audit-2026-12-20.md](v3.0/docs/security-audit-2026-12-20.md) | 安全审计与加固记录 |
 | [v3.0/docs/judge-brief-2026-12-20.pdf](v3.0/docs/judge-brief-2026-12-20.pdf) | 国赛评委一页速览 |
 | [v3.0/docs/intervention-effectiveness-2026-12-20.md](v3.0/docs/intervention-effectiveness-2026-12-20.md) | 干预有效性观察性证据与边界 |
-| [v3.0/docs/experiments/ai-credibility-eval-2026-12-20.md](v3.0/docs/experiments/ai-credibility-eval-2026-12-20.md) | AI 可信度实验阶段记录与协议 |
+| [v3.0/docs/experiments/ai-credibility-eval-2026-12-20.md](v3.0/docs/experiments/ai-credibility-eval-2026-12-20.md) | 30 班三臂 AI 可信度实验与边界 |
 | [v3.0/tool/verify_p1.ps1](v3.0/tool/verify_p1.ps1) | P1 集成验收 |
 | [v2.0/ai/rag-eval.md](v2.0/ai/rag-eval.md) | RAG 架构与评测 |
 | [v3.0/evidence/P3.md](v3.0/evidence/P3.md) | Dify Diagnostician 证据 |
