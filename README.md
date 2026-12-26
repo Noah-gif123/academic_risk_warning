@@ -546,6 +546,7 @@ academic_risk_warning/
 | [v3.0/docs/judge-brief-2026-12-20.pdf](v3.0/docs/judge-brief-2026-12-20.pdf) | 国赛评委一页速览 |
 | [v3.0/docs/intervention-effectiveness-2026-12-20.md](v3.0/docs/intervention-effectiveness-2026-12-20.md) | 干预有效性观察性证据与边界 |
 | [v3.0/docs/experiments/ai-credibility-eval-2026-12-20.md](v3.0/docs/experiments/ai-credibility-eval-2026-12-20.md) | 30 班三臂 AI 可信度实验与边界 |
+| [v3.0/docs/project-introduction.md](v3.0/docs/project-introduction.md) | 作品介绍（7 项要求，含 4 张图） |
 | [v3.0/tool/verify_p1.ps1](v3.0/tool/verify_p1.ps1) | P1 集成验收 |
 | [v2.0/ai/rag-eval.md](v2.0/ai/rag-eval.md) | RAG 架构与评测 |
 | [v3.0/evidence/P3.md](v3.0/evidence/P3.md) | Dify Diagnostician 证据 |
