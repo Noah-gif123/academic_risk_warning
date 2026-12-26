@@ -431,8 +431,17 @@ async function generateNow(c) {
     if (remain) await new Promise(resolve => setTimeout(resolve, remain))
     clearInterval(timer)
     generationStep.value = 7
-    reports.value = [created, ...reports.value]
-    activeReport.value = created
+    const createdWithClass = {
+      ...created,
+      teachingClassId: created?.teachingClassId ?? c.teachingClassId
+    }
+    reports.value = [createdWithClass, ...reports.value.filter(r => r.id !== createdWithClass.id)]
+    activeReport.value = createdWithClass
+    // 生成接口返回的临时对象不一定带 teachingClassId；重新拉列表，
+    // 保证“生成报告”按钮立即变成“预览”，不用退出重进。
+    await loadReports()
+    const fresh = reports.value.find(r => r.teachingClassId === c.teachingClassId)
+    if (fresh) activeReport.value = fresh
   } catch (e) {
     reportMessage.value = e?.message || '报告生成失败'
   } finally {

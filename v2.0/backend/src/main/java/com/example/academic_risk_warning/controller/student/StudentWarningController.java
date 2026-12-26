@@ -48,7 +48,8 @@ public class StudentWarningController {
         List<Map<String, Object>> reports = jdbc.queryForList("""
                 select r.id, c.course_name, r.risk_level, r.total_score, r.source, r.stale, r.create_time, r.run_id
                 from ai_report r join course c on c.id = r.course_id
-                where r.student_id=? and r.scope='STUDENT' order by r.id desc limit 12
+                where r.student_id=? and r.scope='STUDENT'
+                order by r.create_time desc, r.id desc limit 12
                 """, studentId);
         Map<String, Object> latest = reports.isEmpty() ? null : reports.get(0);
         List<Map<String, Object>> trend = new ArrayList<>();
